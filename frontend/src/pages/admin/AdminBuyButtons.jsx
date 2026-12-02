@@ -56,7 +56,7 @@ export default function AdminBuyButtons() {
       </div>
 
       <div className="saas-card" style={{ overflow: 'hidden' }}>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Button Title</th>
@@ -110,7 +110,7 @@ export default function AdminBuyButtons() {
               <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#9ca3af' }}>No BuyNow buttons created yet.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Create Modal */}

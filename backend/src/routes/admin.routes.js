@@ -10,7 +10,10 @@ import {
   updateUserCrm,
   addUserNote,
   grantManualSubscription,
-  revokeSubscription
+  revokeSubscription,
+  setUserPassword,
+  blockOrUnblockUser,
+  deleteUser
 } from '../controllers/admin.crm.controller.js';
 import {
   getAdminProducts,
@@ -64,6 +67,9 @@ router.post('/users/import', importUsersBulk);
 router.get('/users/:id', getUserCrmDetail);
 router.patch('/users/:id', updateUserCrm);
 router.post('/users/:id/notes', addUserNote);
+router.post('/users/:id/password', setUserPassword);
+router.post('/users/:id/block', blockOrUnblockUser);
+router.delete('/users/:id', deleteUser);
 router.post('/subscriptions/grant', grantManualSubscription);
 router.post('/subscriptions/:subId/revoke', revokeSubscription);
 

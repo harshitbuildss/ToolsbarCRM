@@ -80,7 +80,7 @@ export default function AdminDashboard() {
       ) : (
         <>
           {/* Top Row: Today & This Week + Users Report Chart */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+          <div className="grid-cards-2" style={{ marginBottom: '24px' }}>
             {/* Today & This Week Card */}
             <div className="saas-card" style={{ padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
@@ -145,7 +145,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Middle Row: Last 5 Customers + Last 5 Payments */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+          <div className="grid-cards-2" style={{ marginBottom: '24px' }}>
             {/* Last 5 Customers */}
             <div className="saas-card" style={{ overflow: 'hidden' }}>
               <div style={{ padding: '16px 20px', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -154,6 +154,7 @@ export default function AdminDashboard() {
                   View all <ArrowUpRight size={14} />
                 </Link>
               </div>
+              <div className="table-wrap">
               <table className="saas-table">
                 <thead>
                   <tr>
@@ -180,6 +181,7 @@ export default function AdminDashboard() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Last 5 Payments */}
@@ -190,6 +192,7 @@ export default function AdminDashboard() {
                   All invoices <ArrowUpRight size={14} />
                 </Link>
               </div>
+              <div className="table-wrap">
               <table className="saas-table">
                 <thead>
                   <tr>
@@ -221,6 +224,7 @@ export default function AdminDashboard() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
 

@@ -105,7 +105,7 @@ export default function AdminResources() {
 
       {/* Resources Table */}
       <div className="saas-card" style={{ overflow: 'hidden' }}>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Title / Path</th>
@@ -158,7 +158,7 @@ export default function AdminResources() {
               <tr><td colSpan={5} style={{ textAlign: 'center', padding: '28px', color: '#9ca3af' }}>No protected content matches your filter.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {modalOpen && (

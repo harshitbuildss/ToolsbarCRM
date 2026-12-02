@@ -1,3 +1,4 @@
+import { clerkClient } from '@clerk/express';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import Subscription from '../models/Subscription.js';
@@ -6,6 +7,7 @@ import Ticket from '../models/Ticket.js';
 import ActivityLog from '../models/ActivityLog.js';
 import { logActivity, generateInvoiceNumber } from '../utils/logger.js';
 import { hashPassword } from '../utils/crypto.js';
+import { isClerkConfigured } from '../middleware/auth.middleware.js';
 
 export const getUsers = async (req, res) => {
   try {
@@ -282,5 +284,131 @@ export const revokeSubscription = async (req, res) => {
     res.json({ subscription: sub });
   } catch (err) {
     res.status(500).json({ error: 'Failed to revoke subscription.' });
+  }
+};
+
+// Set / Reset Password for any Client or Admin (syncs with Clerk + local bcrypt)
+export const setUserPassword = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { password } = req.body;
+    if (!password || password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    if (['SUPER_ADMIN'].includes(user.role) && req.user.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'Only Super Admin can change a Super Admin password.' });
+    }
+
+    if (isClerkConfigured() && user.clerkId) {
+      await clerkClient.users.updateUser(user.clerkId, { password });
+    }
+
+    user.passwordHash = await hashPassword(password);
+    await user.save();
+
+    await logActivity({
+      userId: user._id,
+      actorEmail: req.user.email,
+      module: 'USER_CRM',
+      action: 'PASSWORD_UPDATED',
+      details: `Updated password for ${user.email}`
+    });
+
+    res.json({ message: 'Password updated successfully.' });
+  } catch (err) {
+    console.error('Set password error:', err);
+    res.status(400).json({ error: err.errors?.[0]?.message || 'Failed to update password.' });
+  }
+};
+
+// Temporary or Permanent Account Blocking / Unblocking (syncs with Clerk ban/unban)
+export const blockOrUnblockUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { action, blockType = 'PERMANENT', durationHours = 24, reason = '' } = req.body;
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    if (String(user._id) === String(req.user._id)) {
+      return res.status(400).json({ error: 'You cannot block your own account.' });
+    }
+    if (user.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'Cannot block a Super Admin.' });
+    }
+
+    if (action === 'UNBLOCK') {
+      user.status = 'ACTIVE';
+      user.blockType = 'NONE';
+      user.blockedUntil = null;
+      user.blockReason = '';
+      if (isClerkConfigured() && user.clerkId) {
+        try { await clerkClient.users.unbanUser(user.clerkId); } catch {}
+      }
+    } else {
+      user.status = 'SUSPENDED';
+      user.blockType = blockType === 'TEMPORARY' ? 'TEMPORARY' : 'PERMANENT';
+      user.blockReason = reason;
+      if (user.blockType === 'TEMPORARY') {
+        const until = new Date();
+        until.setHours(until.getHours() + Number(durationHours || 24));
+        user.blockedUntil = until;
+      } else {
+        user.blockedUntil = null;
+      }
+      if (isClerkConfigured() && user.clerkId) {
+        try { await clerkClient.users.banUser(user.clerkId); } catch {}
+      }
+    }
+
+    await user.save();
+
+    await logActivity({
+      userId: user._id,
+      actorEmail: req.user.email,
+      module: 'USER_CRM',
+      action: action === 'UNBLOCK' ? 'ACCOUNT_UNBLOCKED' : `ACCOUNT_BLOCKED_${user.blockType}`,
+      details: `${user.email}${reason ? ` - ${reason}` : ''}`
+    });
+
+    res.json({ user });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update block status.' });
+  }
+};
+
+// Delete User (CRUD Delete + optional Clerk deletion)
+export const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    if (String(user._id) === String(req.user._id)) {
+      return res.status(400).json({ error: 'Cannot delete your own account.' });
+    }
+    if (user.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'Only Super Admin can delete a Super Admin.' });
+    }
+
+    if (isClerkConfigured() && user.clerkId) {
+      try { await clerkClient.users.deleteUser(user.clerkId); } catch {}
+    }
+
+    await Subscription.deleteMany({ user: user._id });
+    await User.findByIdAndDelete(id);
+
+    await logActivity({
+      actorEmail: req.user.email,
+      module: 'USER_CRM',
+      action: 'USER_DELETED',
+      details: `Deleted account ${user.email}`
+    });
+
+    res.json({ message: 'User deleted permanently.' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete user.' });
   }
 };

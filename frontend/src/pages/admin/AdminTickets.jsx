@@ -36,7 +36,7 @@ export default function AdminTickets() {
 
   return (
     <AdminLayout title="Helpdesk Support" breadcrumb="Helpdesk / Support Tickets">
-      <div style={{ display: 'grid', gridTemplateColumns: '360px 1fr', gap: '20px', minHeight: '560px' }}>
+      <div className="tickets-grid">
         {/* Ticket List */}
         <div className="saas-card" style={{ overflowY: 'auto', maxHeight: '75vh' }}>
           <div style={{ padding: '14px 16px', borderBottom: '1px solid #e5e7eb', fontWeight: 700, fontSize: '14px' }}>

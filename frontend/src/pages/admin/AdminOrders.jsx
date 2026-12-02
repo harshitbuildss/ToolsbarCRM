@@ -22,7 +22,7 @@ export default function AdminOrders() {
   return (
     <AdminLayout title="Payments & Invoices" breadcrumb="Dashboard / Payments & Invoices">
       <div className="saas-card" style={{ overflow: 'hidden' }}>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Invoice #</th>
@@ -62,7 +62,7 @@ export default function AdminOrders() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </AdminLayout>
   );

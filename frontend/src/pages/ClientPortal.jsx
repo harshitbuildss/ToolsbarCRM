@@ -5,12 +5,13 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import {
   FolderLock, CreditCard, Ticket, Share2, ExternalLink,
-  Rocket, ShieldCheck, LogOut, Plus, Copy, Send, X
+  Rocket, ShieldCheck, LogOut, Plus, Copy, Send, X, Menu
 } from 'lucide-react';
 
 export default function ClientPortal() {
   const { user, isAdmin, isClerkEnabled, logout } = useAuth();
   const [tab, setTab] = useState('resources');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [data, setData] = useState({ subscriptions: [], unlockedResources: [], orders: [], tickets: [], affiliate: null });
   const [loading, setLoading] = useState(true);
   const [activeResource, setActiveResource] = useState(null);
@@ -104,13 +105,18 @@ export default function ClientPortal() {
       {/* Main Content */}
       <div className="main-workspace">
         <header className="topbar">
-          <div>
-            <div style={{ fontSize: '12px', color: '#6b7280' }}>Member Portal / {tab.toUpperCase()}</div>
-            <div style={{ fontSize: '17px', fontWeight: 700 }}>Welcome, {user?.name || user?.email}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button className="mobile-menu-btn" onClick={() => setMobileNavOpen(true)} aria-label="Open Menu">
+              <Menu size={18} />
+            </button>
+            <div>
+              <div style={{ fontSize: '12px', color: '#6b7280' }}>Member Portal / {tab.toUpperCase()}</div>
+              <div style={{ fontSize: '17px', fontWeight: 700 }}>Welcome, {user?.name || user?.email}</div>
+            </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {isAdmin && <Link to="/admin" className="btn btn-dark btn-sm"><ShieldCheck size={14} /> Admin CMS</Link>}
-            <Link to="/store" className="btn btn-outline btn-sm">Browse Plans</Link>
+            {isAdmin && <Link to="/admin" className="btn btn-dark btn-sm hide-mobile"><ShieldCheck size={14} /> Admin CMS</Link>}
+            <Link to="/store" className="btn btn-outline btn-sm hide-mobile">Browse Plans</Link>
             {isClerkEnabled ? <UserButton afterSignOutUrl="/login" /> : (
               <button onClick={logout} className="btn btn-outline btn-sm"><LogOut size={14} /> Sign Out</button>
             )}
@@ -239,6 +245,32 @@ export default function ClientPortal() {
           )}
         </main>
       </div>
+
+      {/* Mobile Slide-Out Drawer */}
+      {mobileNavOpen && (
+        <div className="mobile-drawer-backdrop" onClick={() => setMobileNavOpen(false)}>
+          <div className="mobile-drawer-panel" onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <strong style={{ color: '#fff' }}>Toolsbar Portal</strong>
+              <button onClick={() => setMobileNavOpen(false)} style={{ background: 'transparent', border: 'none', color: '#9ca3af' }}><X size={20} /></button>
+            </div>
+            {[
+              ['resources', 'Unlocked Vault', FolderLock],
+              ['billing', 'Memberships & Invoices', CreditCard],
+              ['tickets', 'Helpdesk Support', Ticket],
+              ['affiliate', 'Affiliate Partner', Share2]
+            ].map(([key, label, Icon]) => (
+              <button key={key} className={`nav-item ${tab === key ? 'active' : ''}`} onClick={() => { setTab(key); setMobileNavOpen(false); }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Icon size={16} /> {label}</span>
+              </button>
+            ))}
+            <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <Link to="/store" className="btn btn-primary btn-sm" onClick={() => setMobileNavOpen(false)}>Browse Plans</Link>
+              {isAdmin && <Link to="/admin" className="btn btn-outline btn-sm" onClick={() => setMobileNavOpen(false)}>Admin CMS</Link>}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Resource Access Modal */}
       {activeResource && (

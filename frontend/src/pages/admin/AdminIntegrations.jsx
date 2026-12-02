@@ -100,7 +100,7 @@ curl -X POST -H "X-API-Key: YOUR_TB_LIVE_API_KEY" -H "Content-Type: application/
         <div style={{ padding: '14px 20px', borderBottom: '1px solid #e5e7eb', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Key size={16} color="#7c3aed" /> Active Integrations ({keys.length})
         </div>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>App / Site Name</th>
@@ -128,7 +128,7 @@ curl -X POST -H "X-API-Key: YOUR_TB_LIVE_API_KEY" -H "Content-Type: application/
               <tr><td colSpan={6} style={{ textAlign: 'center', padding: '28px', color: '#9ca3af' }}>No API keys generated yet.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Universal SDK & Integration Code Snippets */}

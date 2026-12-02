@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 import { LoginPage, RegisterPage } from './pages/AuthPages';
@@ -41,8 +41,7 @@ const AdminRoute = ({ children }) => {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+      <Routes>
           {/* Public Storefront, BuyNow Checkout & Clerk Auth */}
           <Route path="/" element={<Navigate to="/store" replace />} />
           <Route path="/store" element={<Storefront />} />
@@ -71,8 +70,7 @@ export default function App() {
           <Route path="/admin/logs" element={<AdminRoute><AdminLogs /></AdminRoute>} />
 
           <Route path="*" element={<Navigate to="/store" replace />} />
-        </Routes>
-      </BrowserRouter>
+      </Routes>
     </AuthProvider>
   );
 }

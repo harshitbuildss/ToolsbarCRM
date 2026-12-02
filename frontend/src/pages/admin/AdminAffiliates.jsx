@@ -22,7 +22,7 @@ export default function AdminAffiliates() {
     <AdminLayout title="Affiliates & Commissions" breadcrumb="Affiliates / Partners & Payouts">
       <div className="saas-card" style={{ overflow: 'hidden', marginBottom: '24px' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e5e7eb', fontWeight: 700 }}>Affiliate Partners</div>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Partner</th>
@@ -51,12 +51,12 @@ export default function AdminAffiliates() {
               <tr><td colSpan={6} style={{ textAlign: 'center', color: '#9ca3af' }}>No affiliates joined yet. Customers can join from their Portal.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       <div className="saas-card" style={{ overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e5e7eb', fontWeight: 700 }}>Commission Ledger</div>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Affiliate</th>
@@ -85,7 +85,7 @@ export default function AdminAffiliates() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </AdminLayout>
   );

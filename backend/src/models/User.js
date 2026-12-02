@@ -33,6 +33,13 @@ const userSchema = new mongoose.Schema({
     enum: ['PENDING', 'ACTIVE', 'EXPIRED', 'SUSPENDED'],
     default: 'PENDING'
   },
+  blockType: {
+    type: String,
+    enum: ['NONE', 'TEMPORARY', 'PERMANENT'],
+    default: 'NONE'
+  },
+  blockedUntil: { type: Date, default: null },
+  blockReason: { type: String, default: '' },
   // Integrated CRM fields
   crmStage: {
     type: String,

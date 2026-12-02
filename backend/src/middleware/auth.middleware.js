@@ -72,7 +72,17 @@ export const requireAuth = async (req, res, next) => {
       }
 
       if (user.status === 'SUSPENDED') {
-        return res.status(403).json({ error: 'Your account has been suspended by an administrator.' });
+        if (user.blockType === 'TEMPORARY' && user.blockedUntil && new Date(user.blockedUntil) <= new Date()) {
+          user.status = 'ACTIVE';
+          user.blockType = 'NONE';
+          user.blockedUntil = null;
+          user.blockReason = '';
+          await user.save();
+          try { await clerkClient.users.unbanUser(auth.userId); } catch {}
+        } else {
+          const until = user.blockedUntil ? ` until ${new Date(user.blockedUntil).toLocaleString()}` : '';
+          return res.status(403).json({ error: `Account blocked${until}. ${user.blockReason || ''}`.trim() });
+        }
       }
 
       req.user = user;

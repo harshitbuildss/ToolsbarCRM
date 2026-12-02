@@ -123,7 +123,7 @@ export default function AdminProducts() {
       </div>
 
       <div className="saas-card" style={{ overflow: 'hidden' }}>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Product / Bundle</th>
@@ -169,7 +169,7 @@ export default function AdminProducts() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {modalOpen && (

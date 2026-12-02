@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ClerkProvider, useAuth as useClerkAuth, useUser as useClerkUser } from '@clerk/react';
 import api, { setTokenGetter } from '../api/client';
 
@@ -138,9 +139,19 @@ function LocalFallbackAuth({ children }) {
 }
 
 export function AuthProvider({ children }) {
+  const navigate = useNavigate();
+
   if (isClerkEnabled) {
     return (
-      <ClerkProvider publishableKey={CLERK_KEY}>
+      <ClerkProvider
+        publishableKey={CLERK_KEY}
+        signInUrl="/login"
+        signUpUrl="/register"
+        signInFallbackRedirectUrl="/portal"
+        signUpFallbackRedirectUrl="/portal"
+        routerPush={(to) => navigate(to)}
+        routerReplace={(to) => navigate(to, { replace: true })}
+      >
         <ClerkAuthSync>{children}</ClerkAuthSync>
       </ClerkProvider>
     );

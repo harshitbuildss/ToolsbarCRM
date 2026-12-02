@@ -6,7 +6,7 @@ import {
   LayoutGrid, Users, Package, Shield, Ticket, Settings,
   Search, ChevronDown, ChevronRight, CreditCard, Share2,
   FolderLock, Sparkles, ExternalLink, LogOut, Database,
-  LifeBuoy, Store, Activity, Tag, Layers, Rocket, Code2, MousePointerClick, ShieldAlert
+  LifeBuoy, Store, Activity, Tag, Layers, Rocket, Code2, MousePointerClick, ShieldAlert, Menu, X
 } from 'lucide-react';
 
 export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboard / Overview', openTicketsCount = 0, children }) {
@@ -23,6 +23,7 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
   });
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -238,16 +239,21 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
       {/* 3. Main Light Workspace */}
       <div className="main-workspace">
         <header className="topbar">
-          <div>
-            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 500 }}>{breadcrumb}</div>
-            <div style={{ fontSize: '17px', fontWeight: 700, color: '#111827' }}>{title}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button className="mobile-menu-btn" onClick={() => setMobileNavOpen(true)} aria-label="Open Navigation">
+              <Menu size={18} />
+            </button>
+            <div>
+              <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 500 }}>{breadcrumb}</div>
+              <div style={{ fontSize: '17px', fontWeight: 700, color: '#111827' }}>{title}</div>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {!isClerkEnabled && (
-              <span className="pill pill-amber">Clerk Keys Pending (Preview Mode)</span>
+              <span className="pill pill-amber hide-mobile">Clerk Keys Pending</span>
             )}
-            <Link to="/store" className="btn btn-outline btn-sm">
+            <Link to="/store" className="btn btn-outline btn-sm hide-mobile">
               <Store size={14} /> Public Storefront
             </Link>
             {isClerkEnabled ? (
@@ -272,6 +278,37 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
           {children}
         </main>
       </div>
+
+      {/* Mobile Slide-Out Navigation Drawer */}
+      {mobileNavOpen && (
+        <div className="mobile-drawer-backdrop" onClick={() => setMobileNavOpen(false)}>
+          <div className="mobile-drawer-panel" onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <strong style={{ color: '#fff', fontSize: '16px' }}>Toolsbar CMS</strong>
+              <button onClick={() => setMobileNavOpen(false)} style={{ background: 'transparent', border: 'none', color: '#9ca3af', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {quickLinks.map(item => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`nav-item ${isActive(item.path) ? 'active' : ''}`}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <Icon size={15} /> {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Command Palette Modal (⌘K) */}
       {cmdOpen && (

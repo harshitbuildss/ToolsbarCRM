@@ -12,7 +12,7 @@ export default function AdminLogs() {
   return (
     <AdminLayout title="System Audit Logs" breadcrumb="Utilities / System Logs">
       <div className="saas-card" style={{ overflow: 'hidden' }}>
-        <table className="saas-table">
+        <div className="table-wrap"><table className="saas-table">
           <thead>
             <tr>
               <th>Module</th>
@@ -33,7 +33,7 @@ export default function AdminLogs() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </AdminLayout>
   );

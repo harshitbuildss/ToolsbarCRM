@@ -3,7 +3,7 @@ import api from '../../api/client';
 import AdminLayout from '../../components/AdminLayout';
 import {
   Search, UserPlus, Upload, Tag, Award, MessageSquare,
-  X, CheckCircle2, Ban, Clock, CreditCard
+  X, CheckCircle2, Ban, Clock, CreditCard, KeyRound, Trash2, ShieldOff
 } from 'lucide-react';
 
 export default function AdminUsers() {
@@ -24,6 +24,8 @@ export default function AdminUsers() {
   const [noteInput, setNoteInput] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [grantForm, setGrantForm] = useState({ productId: '', durationDays: 30 });
+  const [newPassword, setNewPassword] = useState('');
+  const [blockForm, setBlockForm] = useState({ blockType: 'TEMPORARY', durationHours: 24, reason: '' });
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -130,6 +132,38 @@ export default function AdminUsers() {
     openCrm(crmDrawer.user._id);
   };
 
+  const handleSetPassword = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post(`/admin/users/${crmDrawer.user._id}/password`, { password: newPassword });
+      setNewPassword('');
+      alert('Password updated successfully!');
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to update password.');
+    }
+  };
+
+  const handleBlockAction = async (action) => {
+    try {
+      await api.post(`/admin/users/${crmDrawer.user._id}/block`, { action, ...blockForm });
+      await openCrm(crmDrawer.user._id);
+      fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to update block status.');
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!window.confirm(`Permanently delete ${crmDrawer.user.email}? This cannot be undone.`)) return;
+    try {
+      await api.delete(`/admin/users/${crmDrawer.user._id}`);
+      setCrmDrawer(null);
+      fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to delete user.');
+    }
+  };
+
   const statusPill = (s) => s === 'ACTIVE' ? 'pill-green' : s === 'PENDING' ? 'pill-amber' : s === 'EXPIRED' ? 'pill-rose' : 'pill-gray';
   const stagePill = (s) => s === 'VIP' ? 'pill-purple' : s === 'ACTIVE_CUSTOMER' ? 'pill-green' : s === 'TRIAL' ? 'pill-blue' : s === 'CHURNED' ? 'pill-rose' : 'pill-amber';
 
@@ -179,6 +213,7 @@ export default function AdminUsers() {
 
       {/* Users Table */}
       <div className="saas-card" style={{ overflow: 'hidden' }}>
+        <div className="table-wrap">
         <table className="saas-table">
           <thead>
             <tr>
@@ -226,6 +261,7 @@ export default function AdminUsers() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Add User Modal */}
@@ -396,7 +432,7 @@ export default function AdminUsers() {
             </div>
 
             {/* Payment History */}
-            <div>
+            <div style={{ marginBottom: '22px' }}>
               <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <CreditCard size={15} color="#10b981" /> Invoices ({crmDrawer.orders?.length || 0})
               </div>
@@ -406,6 +442,49 @@ export default function AdminUsers() {
                   <span><strong>{o.amount} {o.currency}</strong> ({o.status})</span>
                 </div>
               ))}
+            </div>
+
+            {/* Security & Account Control (Password Set + Temporary/Permanent Block + Delete) */}
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#991b1b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ShieldOff size={15} /> Security & Account Controls
+              </div>
+
+              <form onSubmit={handleSetPassword} style={{ display: 'flex', gap: '8px' }}>
+                <input className="input" type="password" minLength={8} required placeholder="Set new password (min 8 chars)..." value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                <button type="submit" className="btn btn-dark btn-sm"><KeyRound size={13} /> Set Password</button>
+              </form>
+
+              {crmDrawer.user.status === 'SUSPENDED' ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff', padding: '10px', borderRadius: '8px', fontSize: '12.5px' }}>
+                  <div>
+                    <strong style={{ color: '#dc2626' }}>Blocked ({crmDrawer.user.blockType})</strong>
+                    {crmDrawer.user.blockedUntil && <div style={{ fontSize: '11px', color: '#6b7280' }}>Until: {new Date(crmDrawer.user.blockedUntil).toLocaleString()}</div>}
+                    {crmDrawer.user.blockReason && <div style={{ fontSize: '11px', color: '#6b7280' }}>Reason: {crmDrawer.user.blockReason}</div>}
+                  </div>
+                  <button onClick={() => handleBlockAction('UNBLOCK')} className="btn btn-primary btn-sm">Unblock Account</button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: '8px' }}>
+                    <select className="input" value={blockForm.blockType} onChange={e => setBlockForm({ ...blockForm, blockType: e.target.value })}>
+                      <option value="TEMPORARY">Temporary Block</option>
+                      <option value="PERMANENT">Permanent Ban</option>
+                    </select>
+                    {blockForm.blockType === 'TEMPORARY' && (
+                      <input className="input" type="number" min={1} value={blockForm.durationHours} onChange={e => setBlockForm({ ...blockForm, durationHours: e.target.value })} placeholder="Hours" title="Hours" />
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input className="input" placeholder="Block reason (optional)" value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} />
+                    <button onClick={() => handleBlockAction('BLOCK')} className="btn btn-danger-soft btn-sm"><Ban size={13} /> Block</button>
+                  </div>
+                </div>
+              )}
+
+              <button onClick={handleDeleteUser} className="btn btn-danger-soft btn-sm" style={{ width: '100%' }}>
+                <Trash2 size={13} /> Delete User Permanently
+              </button>
             </div>
           </div>
         </div>
