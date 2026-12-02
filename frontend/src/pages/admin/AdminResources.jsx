@@ -1,21 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../api/client';
 import AdminLayout from '../../components/AdminLayout';
-import { Folder, FileText, Link2, Video, Cpu, Plus, Trash2, Lock, X, ExternalLink } from 'lucide-react';
+import { Folder, FileText, Link2, Video, Cpu, Plus, Trash2, Lock, X, ExternalLink, Search } from 'lucide-react';
 
-const TYPES = ['ALL', 'FOLDER', 'FILE', 'PAGE', 'LINK', 'VIDEO', 'INTEGRATION'];
+const TYPES = ['ALL', 'PAGE', 'FOLDER', 'FILE', 'LINK', 'VIDEO', 'INTEGRATION'];
 
 export default function AdminResources() {
   const [resources, setResources] = useState([]);
+  const [products, setProducts] = useState([]);
   const [activeTab, setActiveTab] = useState('ALL');
+  const [search, setSearch] = useState('');
+  const [productFilter, setProductFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+
   const [form, setForm] = useState({
-    title: '', description: '', resourceType: 'LINK', category: 'General', payload: '', fileSizeLabel: ''
+    title: '', slug: '', description: '', resourceType: 'PAGE', category: 'General', payload: '', fileSizeLabel: '', linkedProductIds: []
   });
 
   const load = async () => {
-    const res = await api.get('/admin/resources');
-    setResources(res.data.resources || []);
+    const [rRes, pRes] = await Promise.all([
+      api.get('/admin/resources'),
+      api.get('/admin/products')
+    ]);
+    setResources(rRes.data.resources || []);
+    setProducts(pRes.data.products || []);
   };
 
   useEffect(() => { load(); }, []);
@@ -25,7 +33,7 @@ export default function AdminResources() {
     try {
       await api.post('/admin/resources', form);
       setModalOpen(false);
-      setForm({ title: '', description: '', resourceType: 'LINK', category: 'General', payload: '', fileSizeLabel: '' });
+      setForm({ title: '', slug: '', description: '', resourceType: 'PAGE', category: 'General', payload: '', fileSizeLabel: '', linkedProductIds: [] });
       load();
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to create resource.');
@@ -38,8 +46,21 @@ export default function AdminResources() {
     load();
   };
 
-  const filtered = activeTab === 'ALL' ? resources : resources.filter(r => r.resourceType === activeTab);
-  const topFolders = resources.slice(0, 3);
+  const toggleProductLink = (id) => {
+    setForm(prev => ({
+      ...prev,
+      linkedProductIds: prev.linkedProductIds.includes(id)
+        ? prev.linkedProductIds.filter(x => x !== id)
+        : [...prev.linkedProductIds, id]
+    }));
+  };
+
+  const filtered = resources.filter(r => {
+    if (activeTab !== 'ALL' && r.resourceType !== activeTab) return false;
+    if (search && !r.title.toLowerCase().includes(search.toLowerCase()) && !(r.slug || '').toLowerCase().includes(search.toLowerCase())) return false;
+    if (productFilter && !(r.linkedPlans || []).some(lp => String(lp._id) === productFilter)) return false;
+    return true;
+  });
 
   const iconForType = (t) => {
     if (t === 'FOLDER') return <Folder size={18} color="#7c3aed" />;
@@ -50,55 +71,36 @@ export default function AdminResources() {
   };
 
   return (
-    <AdminLayout title="Protect Content Vault" breadcrumb="Protect Content / Folders, Files, Pages & Links">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <p style={{ color: '#6b7280', fontSize: '14px' }}>Gate URLs, downloadable files, videos, and pages behind active membership plans.</p>
-        <button onClick={() => setModalOpen(true)} className="btn btn-primary"><Plus size={15} /> Protect New Resource</button>
+    <AdminLayout title="Protect Content & Product Pages" breadcrumb="Protect Content / Folders, Files, Pages & Links">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+        <p style={{ color: '#6b7280', fontSize: '14px' }}>Create gated Product Pages (`/p/slug`), Links, Files, Videos, and assign which Products unlock them.</p>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={() => { setForm(f => ({ ...f, resourceType: 'PAGE' })); setModalOpen(true); }} className="btn btn-primary">
+            <Plus size={15} /> Create Product Page / Resource
+          </button>
+        </div>
       </div>
 
-      {/* Cloud Dock Style Highlight Cards */}
-      {topFolders.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-          {topFolders.map((item, idx) => (
-            <div
-              key={item._id}
-              className="saas-card"
-              style={{
-                padding: '20px',
-                background: idx === 0 ? 'linear-gradient(135deg, #2e1065 0%, #4c1d95 100%)' : '#ffffff',
-                color: idx === 0 ? '#ffffff' : '#111827'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <div style={{
-                  width: '38px', height: '38px', borderRadius: '10px',
-                  background: idx === 0 ? 'rgba(255,255,255,0.15)' : '#f5f3ff',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                  {iconForType(item.resourceType)}
-                </div>
-                <span className="pill" style={{ background: idx === 0 ? 'rgba(255,255,255,0.18)' : '#f3f4f6', color: idx === 0 ? '#fff' : '#374151', border: 'none' }}>
-                  <Lock size={11} /> {item.resourceType}
-                </span>
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '4px' }}>{item.title}</div>
-              <div style={{ fontSize: '12px', opacity: 0.8 }}>{item.fileSizeLabel || item.category} • {item.accessCount || 0} views</div>
-            </div>
+      {/* Filter Tabs + Search + Product Filter (aMember Pro style) */}
+      <div className="saas-card" style={{ padding: '14px 18px', marginBottom: '18px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          {TYPES.map(t => (
+            <button key={t} onClick={() => setActiveTab(t)} className={`btn btn-sm ${activeTab === t ? 'btn-dark' : 'btn-outline'}`}>
+              {t}
+            </button>
           ))}
         </div>
-      )}
 
-      {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-        {TYPES.map(t => (
-          <button
-            key={t}
-            onClick={() => setActiveTab(t)}
-            className={`btn btn-sm ${activeTab === t ? 'btn-dark' : 'btn-outline'}`}
-          >
-            {t}
-          </button>
-        ))}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', width: '210px' }}>
+            <Search size={14} color="#9ca3af" style={{ position: 'absolute', left: '10px', top: '10px' }} />
+            <input className="input" style={{ paddingLeft: '30px' }} placeholder="Title or /slug..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <select className="input" style={{ width: '200px' }} value={productFilter} onChange={e => setProductFilter(e.target.value)}>
+            <option value="">— Filter by Product —</option>
+            {products.map(p => <option key={p._id} value={p._id}>{p.title}</option>)}
+          </select>
+        </div>
       </div>
 
       {/* Resources Table */}
@@ -106,10 +108,10 @@ export default function AdminResources() {
         <table className="saas-table">
           <thead>
             <tr>
-              <th>Resource Name</th>
+              <th>Title / Path</th>
               <th>Type</th>
-              <th>Unlocked By Plans</th>
-              <th>Accesses</th>
+              <th>Unlocked By Products</th>
+              <th>Link</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -121,7 +123,9 @@ export default function AdminResources() {
                     {iconForType(r.resourceType)}
                     <div>
                       <div style={{ fontWeight: 700 }}>{r.title}</div>
-                      <div style={{ fontSize: '12px', color: '#6b7280' }}>{r.description}</div>
+                      <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                        {r.slug ? `/p/${r.slug}` : r.description}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -136,44 +140,77 @@ export default function AdminResources() {
                     )}
                   </div>
                 </td>
-                <td style={{ fontWeight: 600 }}>{r.accessCount || 0}</td>
                 <td>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    {r.payload?.startsWith('http') && (
-                      <a href={r.payload} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm"><ExternalLink size={13} /></a>
-                    )}
-                    <button onClick={() => handleDelete(r._id)} className="btn btn-danger-soft btn-sm"><Trash2 size={13} /></button>
-                  </div>
+                  {r.resourceType === 'PAGE' && r.slug ? (
+                    <a href={`/p/${r.slug}`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                      <ExternalLink size={12} /> /p/{r.slug}
+                    </a>
+                  ) : (
+                    <span style={{ fontSize: '12px', color: '#6b7280' }}>{r.accessCount || 0} views</span>
+                  )}
+                </td>
+                <td>
+                  <button onClick={() => handleDelete(r._id)} className="btn btn-danger-soft btn-sm"><Trash2 size={13} /></button>
                 </td>
               </tr>
             ))}
+            {filtered.length === 0 && (
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: '28px', color: '#9ca3af' }}>No protected content matches your filter.</td></tr>
+            )}
           </tbody>
         </table>
       </div>
 
       {modalOpen && (
         <div className="modal-backdrop">
-          <div className="saas-card" style={{ width: '100%', maxWidth: '500px', padding: '24px' }}>
+          <div className="saas-card" style={{ width: '100%', maxWidth: '580px', padding: '24px', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '17px', fontWeight: 700 }}>Add Protected Content</h3>
+              <h3 style={{ fontSize: '17px', fontWeight: 700 }}>Create Protected Page / Resource</h3>
               <button onClick={() => setModalOpen(false)} className="btn btn-outline btn-sm"><X size={14} /></button>
             </div>
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <input className="input" required placeholder="Resource Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input className="input" required placeholder="Title (e.g. ChatGPT Pro Guide)" value={form.title} onChange={e => {
+                  const title = e.target.value;
+                  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  setForm({ ...form, title, slug });
+                }} />
                 <select className="input" value={form.resourceType} onChange={e => setForm({ ...form, resourceType: e.target.value })}>
+                  <option value="PAGE">Product Page (/p/slug)</option>
+                  <option value="LINK">Protected Link</option>
                   <option value="FOLDER">Folder</option>
                   <option value="FILE">File Download</option>
-                  <option value="PAGE">Protected Page</option>
-                  <option value="LINK">Protected Link</option>
                   <option value="VIDEO">Video</option>
                   <option value="INTEGRATION">Integration</option>
                 </select>
-                <input className="input" placeholder="Category / Size (e.g. 1.2 GB)" value={form.fileSizeLabel} onChange={e => setForm({ ...form, fileSizeLabel: e.target.value })} />
               </div>
-              <input className="input" placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
-              <textarea className="input" rows={3} required placeholder="Protected URL, File Path, or Content Payload..." value={form.payload} onChange={e => setForm({ ...form, payload: e.target.value })} />
-              <button type="submit" className="btn btn-primary">Save Resource</button>
+
+              {form.resourceType === 'PAGE' && (
+                <input className="input" placeholder="Page Slug (e.g. chatgpt-pro-access)" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} />
+              )}
+
+              <input className="input" placeholder="Short description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', marginBottom: '4px' }}>
+                  {form.resourceType === 'PAGE' ? 'PROTECTED PAGE CONTENT (HTML / TEXT — ENCRYPTED AT REST)' : 'PROTECTED URL / PAYLOAD (ENCRYPTED AT REST)'}
+                </div>
+                <textarea className="input" rows={4} required placeholder={form.resourceType === 'PAGE' ? '<h2>Welcome Member!</h2><p>Your private instructions or embed...</p>' : 'https://...'} value={form.payload} onChange={e => setForm({ ...form, payload: e.target.value })} />
+              </div>
+
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', marginBottom: '6px' }}>GRANT ACCESS TO PRODUCTS / BUNDLES</div>
+                <div style={{ border: '1px solid #e5e7eb', borderRadius: '10px', padding: '10px', maxHeight: '120px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {products.map(p => (
+                    <label key={p._id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={form.linkedProductIds.includes(p._id)} onChange={() => toggleProductLink(p._id)} />
+                      <span>{p.title}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-primary">Save & Encrypt Resource</button>
             </form>
           </div>
         </div>

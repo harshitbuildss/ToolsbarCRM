@@ -36,25 +36,36 @@ export const requireAuth = async (req, res, next) => {
           .filter(Boolean);
 
         const totalUsers = await User.countDocuments();
-        const isAdminEmail = adminEmails.includes(primaryEmail.toLowerCase()) || totalUsers === 0;
+        const emailLower = primaryEmail.toLowerCase();
+        const isSuperAdminEmail = adminEmails[0] === emailLower || totalUsers === 0;
+        const isAdminEmail = adminEmails.includes(emailLower);
 
-        user = await User.findOne({ email: primaryEmail.toLowerCase() });
+        user = await User.findOne({ email: emailLower });
         if (user) {
           user.clerkId = auth.userId;
           user.avatarUrl = clerkUser.imageUrl || user.avatarUrl;
           user.name = `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || user.name;
+          if (isSuperAdminEmail) {
+            user.role = 'SUPER_ADMIN';
+            user.permissions = { manageUsers: true, manageProducts: true, manageContent: true, manageOrders: true, manageApiKeys: true, manageSettings: true, manageAdmins: true };
+          } else if (isAdminEmail && user.role === 'CUSTOMER') {
+            user.role = 'ADMIN';
+          }
           user.lastLoginAt = new Date();
           await user.save();
         } else {
           user = await User.create({
             clerkId: auth.userId,
-            email: primaryEmail.toLowerCase(),
+            email: emailLower,
             username: clerkUser.username || primaryEmail.split('@')[0],
             name: `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || primaryEmail.split('@')[0],
             avatarUrl: clerkUser.imageUrl || '',
-            role: isAdminEmail ? 'ADMIN' : 'CUSTOMER',
+            role: isSuperAdminEmail ? 'SUPER_ADMIN' : isAdminEmail ? 'ADMIN' : 'CUSTOMER',
+            permissions: isSuperAdminEmail
+              ? { manageUsers: true, manageProducts: true, manageContent: true, manageOrders: true, manageApiKeys: true, manageSettings: true, manageAdmins: true }
+              : undefined,
             status: 'ACTIVE',
-            crmStage: isAdminEmail ? 'VIP' : 'LEAD',
+            crmStage: (isSuperAdminEmail || isAdminEmail) ? 'VIP' : 'LEAD',
             lastLoginAt: new Date()
           });
         }

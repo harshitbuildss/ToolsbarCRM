@@ -2,10 +2,12 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import {
   getStorefrontProducts,
+  getBuyButtonPublic,
   validateCoupon,
   checkoutProduct,
   getMyPortalData,
   accessProtectedResource,
+  getProtectedPageBySlug,
   createSupportTicket,
   replySupportTicket,
   joinAffiliateProgram
@@ -13,8 +15,9 @@ import {
 
 const router = Router();
 
-// Public Storefront
+// Public Storefront & BuyNow Buttons
 router.get('/products', getStorefrontProducts);
+router.get('/buy-button/:buttonId', getBuyButtonPublic);
 router.post('/coupons/validate', validateCoupon);
 
 // Authenticated Client Portal
@@ -22,6 +25,7 @@ router.use(requireAuth);
 router.post('/checkout', checkoutProduct);
 router.get('/portal', getMyPortalData);
 router.get('/resources/:id/access', accessProtectedResource);
+router.get('/pages/:slug', getProtectedPageBySlug);
 router.post('/tickets', createSupportTicket);
 router.post('/tickets/:id/reply', replySupportTicket);
 router.post('/affiliate/join', joinAffiliateProgram);

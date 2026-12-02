@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../api/client';
 import AdminLayout from '../../components/AdminLayout';
-import { Plus, Trash2, Edit2, X, Check } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Check, Layers } from 'lucide-react';
 
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
@@ -13,7 +13,8 @@ export default function AdminProducts() {
   const [form, setForm] = useState({
     title: '', slug: '', description: '', category: 'Membership',
     price: 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
-    trialDays: 0, featuresText: '', protectedResources: [], isPopular: false
+    trialDays: 0, featuresText: '', protectedResources: [],
+    isBundle: false, bundledProducts: [], isPopular: false
   });
 
   const load = async () => {
@@ -32,12 +33,13 @@ export default function AdminProducts() {
 
   useEffect(() => { load(); }, []);
 
-  const openCreate = () => {
+  const openCreate = (asBundle = false) => {
     setEditId(null);
     setForm({
-      title: '', slug: '', description: '', category: 'Membership',
-      price: 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
-      trialDays: 0, featuresText: '', protectedResources: [], isPopular: false
+      title: '', slug: '', description: '', category: asBundle ? 'Bundle Package' : 'Membership',
+      price: asBundle ? 999 : 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
+      trialDays: 0, featuresText: '', protectedResources: [],
+      isBundle: asBundle, bundledProducts: [], isPopular: false
     });
     setModalOpen(true);
   };
@@ -56,6 +58,8 @@ export default function AdminProducts() {
       trialDays: p.trialDays || 0,
       featuresText: (p.features || []).join('\n'),
       protectedResources: (p.protectedResources || []).map(r => r._id || r),
+      isBundle: Boolean(p.isBundle),
+      bundledProducts: (p.bundledProducts || []).map(bp => bp._id || bp),
       isPopular: Boolean(p.isPopular)
     });
     setModalOpen(true);
@@ -97,21 +101,35 @@ export default function AdminProducts() {
     }));
   };
 
+  const toggleBundledProduct = (id) => {
+    setForm(prev => ({
+      ...prev,
+      bundledProducts: prev.bundledProducts.includes(id)
+        ? prev.bundledProducts.filter(x => x !== id)
+        : [...prev.bundledProducts, id]
+    }));
+  };
+
+  const singleProducts = products.filter(p => !p.isBundle && p._id !== editId);
+
   return (
-    <AdminLayout title="Manage Products & Plans" breadcrumb="Products / Manage Products">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <p style={{ color: '#6b7280', fontSize: '14px' }}>Create membership tiers, recurring billing cycles, and assign protected resources.</p>
-        <button onClick={openCreate} className="btn btn-primary"><Plus size={15} /> New Product</button>
+    <AdminLayout title="Products & Bundle Packages" breadcrumb="Products / Manage Products & Bundles">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+        <p style={{ color: '#6b7280', fontSize: '14px' }}>Create individual membership products or combine multiple products into Bundle Packages.</p>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={() => openCreate(true)} className="btn btn-outline"><Layers size={15} color="#7c3aed" /> Create Bundle Package</button>
+          <button onClick={() => openCreate(false)} className="btn btn-primary"><Plus size={15} /> Add New Product</button>
+        </div>
       </div>
 
       <div className="saas-card" style={{ overflow: 'hidden' }}>
         <table className="saas-table">
           <thead>
             <tr>
-              <th>Product</th>
+              <th>Product / Bundle</th>
               <th>Pricing</th>
               <th>Billing</th>
-              <th>Protected Content</th>
+              <th>Includes (Content / Bundled)</th>
               <th>Active Subs</th>
               <th>Actions</th>
             </tr>
@@ -122,13 +140,20 @@ export default function AdminProducts() {
             ) : products.map(p => (
               <tr key={p._id}>
                 <td>
-                  <div style={{ fontWeight: 700 }}>{p.title} {p.isPopular && <span className="pill pill-purple">Popular</span>}</div>
+                  <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    {p.title}
+                    {p.isBundle && <span className="pill pill-purple">Bundle</span>}
+                    {p.isPopular && <span className="pill pill-amber">Popular</span>}
+                  </div>
                   <div style={{ fontSize: '12px', color: '#6b7280' }}>/{p.slug}</div>
                 </td>
                 <td style={{ fontWeight: 700 }}>{p.price} {p.currency}</td>
                 <td><span className="pill pill-blue">{p.billingInterval}</span></td>
                 <td>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    {(p.bundledProducts || []).map(bp => (
+                      <span key={bp._id} className="pill pill-purple">📦 {bp.title}</span>
+                    ))}
                     {(p.protectedResources || []).map(r => (
                       <span key={r._id} className="pill pill-gray">{r.title}</span>
                     ))}
@@ -149,14 +174,16 @@ export default function AdminProducts() {
 
       {modalOpen && (
         <div className="modal-backdrop">
-          <div className="saas-card" style={{ width: '100%', maxWidth: '580px', padding: '24px', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="saas-card" style={{ width: '100%', maxWidth: '600px', padding: '24px', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '18px' }}>
-              <h3 style={{ fontSize: '17px', fontWeight: 700 }}>{editId ? 'Edit Product' : 'Create Product'}</h3>
+              <h3 style={{ fontSize: '17px', fontWeight: 700 }}>
+                {editId ? 'Edit Product' : form.isBundle ? 'Create Bundle Package' : 'Add New Product'}
+              </h3>
               <button onClick={() => setModalOpen(false)} className="btn btn-outline btn-sm"><X size={14} /></button>
             </div>
             <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <input className="input" required placeholder="Product Title" value={form.title} onChange={e => {
+                <input className="input" required placeholder="Title (e.g. Master's Pack)" value={form.title} onChange={e => {
                   const title = e.target.value;
                   const slug = editId ? form.slug : title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
                   setForm({ ...form, title, slug });
@@ -180,10 +207,30 @@ export default function AdminProducts() {
               </div>
 
               <input className="input" placeholder="Short description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
-              <textarea className="input" rows={3} placeholder="Features (one per line)" value={form.featuresText} onChange={e => setForm({ ...form, featuresText: e.target.value })} />
+              <textarea className="input" rows={2} placeholder="Features (one per line)" value={form.featuresText} onChange={e => setForm({ ...form, featuresText: e.target.value })} />
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
+                <input type="checkbox" checked={form.isBundle} onChange={e => setForm({ ...form, isBundle: e.target.checked })} />
+                This is a Bundle Package (combines multiple existing products)
+              </label>
+
+              {form.isBundle && (
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#7c3aed', marginBottom: '6px' }}>SELECT PRODUCTS TO INCLUDE IN BUNDLE</div>
+                  <div style={{ border: '1px solid #ddd6fe', background: '#faf5ff', borderRadius: '10px', padding: '10px', maxHeight: '130px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {singleProducts.map(sp => (
+                      <label key={sp._id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={form.bundledProducts.includes(sp._id)} onChange={() => toggleBundledProduct(sp._id)} />
+                        <span><strong>{sp.title}</strong> ({sp.price} {sp.currency})</span>
+                      </label>
+                    ))}
+                    {singleProducts.length === 0 && <div style={{ fontSize: '12px', color: '#6b7280' }}>No individual products available yet.</div>}
+                  </div>
+                </div>
+              )}
 
               <div>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', marginBottom: '6px' }}>ASSIGN PROTECTED CONTENT</div>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', marginBottom: '6px' }}>ASSIGN PROTECTED PAGES & RESOURCES</div>
                 <div style={{ border: '1px solid #e5e7eb', borderRadius: '10px', padding: '10px', maxHeight: '130px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {resources.map(r => (
                     <label key={r._id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
@@ -201,7 +248,7 @@ export default function AdminProducts() {
               </label>
 
               <button type="submit" className="btn btn-primary" style={{ marginTop: '6px' }}>
-                <Check size={15} /> Save Product
+                <Check size={15} /> Save {form.isBundle ? 'Bundle Package' : 'Product'}
               </button>
             </form>
           </div>

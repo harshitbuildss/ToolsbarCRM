@@ -11,6 +11,7 @@ export const getAdminProducts = async (req, res) => {
   try {
     const products = await Product.find()
       .populate('protectedResources', 'title resourceType')
+      .populate('bundledProducts', 'title price currency slug')
       .sort({ sortOrder: 1, createdAt: -1 });
 
     // Attach active subscriber counts
@@ -36,7 +37,8 @@ export const createProduct = async (req, res) => {
     const {
       title, slug, description, category, price, currency = 'INR',
       billingType = 'RECURRING', billingInterval = 'MONTH',
-      trialDays = 0, features = [], protectedResources = [], isPopular = false
+      trialDays = 0, features = [], protectedResources = [],
+      isBundle = false, bundledProducts = [], isPopular = false
     } = req.body;
 
     if (!title || !slug) return res.status(400).json({ error: 'Title and slug are required.' });
@@ -53,6 +55,8 @@ export const createProduct = async (req, res) => {
       trialDays: Number(trialDays) || 0,
       features,
       protectedResources,
+      isBundle: Boolean(isBundle),
+      bundledProducts: isBundle ? bundledProducts : [],
       isPopular
     });
 
@@ -184,17 +188,29 @@ export const getAdminResources = async (req, res) => {
 
 export const createResource = async (req, res) => {
   try {
-    const { title, description, resourceType = 'LINK', category = 'General', payload, fileSizeLabel = '' } = req.body;
+    const { title, slug, description, resourceType = 'LINK', category = 'General', payload, fileSizeLabel = '', linkedProductIds = [] } = req.body;
     if (!title || !payload) return res.status(400).json({ error: 'Title and Payload are required.' });
+
+    const cleanSlug = slug
+      ? slug.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/(^-|-$)/g, '')
+      : (resourceType === 'PAGE' ? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : undefined);
 
     const resource = await ProtectedResource.create({
       title,
+      ...(cleanSlug && { slug: cleanSlug }),
       description,
       resourceType,
       category,
       payload,
       fileSizeLabel
     });
+
+    if (Array.isArray(linkedProductIds) && linkedProductIds.length > 0) {
+      await Product.updateMany(
+        { _id: { $in: linkedProductIds } },
+        { $addToSet: { protectedResources: resource._id } }
+      );
+    }
 
     await logActivity({
       actorEmail: req.user.email,

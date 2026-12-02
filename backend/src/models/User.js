@@ -16,8 +16,17 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, select: false }, // Never returned in queries by default
   role: {
     type: String,
-    enum: ['ADMIN', 'SUPPORT', 'CUSTOMER'],
+    enum: ['SUPER_ADMIN', 'ADMIN', 'SUPPORT', 'CUSTOMER'],
     default: 'CUSTOMER'
+  },
+  permissions: {
+    manageUsers: { type: Boolean, default: true },
+    manageProducts: { type: Boolean, default: true },
+    manageContent: { type: Boolean, default: true },
+    manageOrders: { type: Boolean, default: true },
+    manageApiKeys: { type: Boolean, default: false },
+    manageSettings: { type: Boolean, default: false },
+    manageAdmins: { type: Boolean, default: false }
   },
   status: {
     type: String,

@@ -6,17 +6,38 @@ import Coupon from '../models/Coupon.js';
 import Ticket from '../models/Ticket.js';
 import User from '../models/User.js';
 import { Affiliate, AffiliateCommission } from '../models/Affiliate.js';
+import BuyButton from '../models/BuyButton.js';
 import { logActivity, generateInvoiceNumber } from '../utils/logger.js';
 import { decryptPayload } from '../utils/crypto.js';
 
 export const getStorefrontProducts = async (req, res) => {
   try {
     const products = await Product.find({ isActive: true })
-      .populate('protectedResources', 'title resourceType')
+      .populate('protectedResources', 'title resourceType slug')
+      .populate('bundledProducts', 'title slug price currency')
       .sort({ sortOrder: 1, price: 1 });
     res.json({ products });
   } catch (err) {
     res.status(500).json({ error: 'Failed to load products.' });
+  }
+};
+
+export const getBuyButtonPublic = async (req, res) => {
+  try {
+    const btn = await BuyButton.findOne({ buttonId: req.params.buttonId, isActive: true })
+      .populate({
+        path: 'product',
+        populate: [
+          { path: 'protectedResources', select: 'title resourceType' },
+          { path: 'bundledProducts', select: 'title price currency' }
+        ]
+      });
+    if (!btn || !btn.product) return res.status(404).json({ error: 'Checkout button not found.' });
+    btn.clicks += 1;
+    await btn.save();
+    res.json({ button: btn });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load checkout button.' });
   }
 };
 
@@ -176,22 +197,37 @@ export const getMyPortalData = async (req, res) => {
       Affiliate.findOne({ user: userId })
     ]);
 
-    // Collect unlocked resources from active subscriptions (or all if ADMIN)
+    // Collect unlocked resources from active subscriptions (expanding bundles, or all if ADMIN)
     let unlockedResources = [];
-    if (req.user.role === 'ADMIN') {
+    if (['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
       unlockedResources = await ProtectedResource.find({ isActive: true }).select('-payload').sort({ createdAt: -1 });
     } else {
       const activeSubs = subscriptions.filter(s => s.status === 'ACTIVE' && new Date(s.currentPeriodEnd) >= now);
       const resMap = new Map();
+      const extraProductIds = [];
+
       for (const sub of activeSubs) {
         for (const r of sub.product?.protectedResources || []) {
           if (r.isActive && !resMap.has(String(r._id))) {
             const obj = r.toObject();
-            delete obj.payload; // Only decrypted on explicit /resources/:id/access request
-            resMap.set(String(r._id), {
-              ...obj,
-              unlockedVia: sub.product.title
-            });
+            delete obj.payload;
+            resMap.set(String(r._id), { ...obj, unlockedVia: sub.product.title });
+          }
+        }
+        if (sub.product?.isBundle && sub.product?.bundledProducts?.length) {
+          extraProductIds.push(...sub.product.bundledProducts);
+        }
+      }
+
+      if (extraProductIds.length > 0) {
+        const bundled = await Product.find({ _id: { $in: extraProductIds } }).populate('protectedResources');
+        for (const bp of bundled) {
+          for (const r of bp.protectedResources || []) {
+            if (r.isActive && !resMap.has(String(r._id))) {
+              const obj = r.toObject();
+              delete obj.payload;
+              resMap.set(String(r._id), { ...obj, unlockedVia: `${bp.title} (Bundle)` });
+            }
           }
         }
       }
@@ -216,17 +252,25 @@ export const accessProtectedResource = async (req, res) => {
     const resource = await ProtectedResource.findOne({ _id: req.params.id, isActive: true });
     if (!resource) return res.status(404).json({ error: 'Resource not found.' });
 
-    if (req.user.role !== 'ADMIN') {
+    if (!['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
       const now = new Date();
       const activeSubs = await Subscription.find({
         user: req.user._id,
         status: 'ACTIVE',
         currentPeriodEnd: { $gte: now }
-      }).populate('product', 'protectedResources');
+      }).populate('product', 'protectedResources isBundle bundledProducts');
 
-      const hasAccess = activeSubs.some(sub =>
+      let hasAccess = activeSubs.some(sub =>
         sub.product?.protectedResources?.some(id => String(id) === String(resource._id))
       );
+
+      if (!hasAccess) {
+        const bundleIds = activeSubs.flatMap(s => (s.product?.isBundle ? s.product.bundledProducts || [] : []));
+        if (bundleIds.length > 0) {
+          const bundled = await Product.find({ _id: { $in: bundleIds } }).select('protectedResources');
+          hasAccess = bundled.some(bp => bp.protectedResources?.some(id => String(id) === String(resource._id)));
+        }
+      }
 
       if (!hasAccess) {
         return res.status(403).json({ error: 'Your active membership does not include this resource.' });
@@ -242,6 +286,22 @@ export const accessProtectedResource = async (req, res) => {
     res.json({ resource: decrypted });
   } catch (err) {
     res.status(500).json({ error: 'Failed to access resource.' });
+  }
+};
+
+export const getProtectedPageBySlug = async (req, res) => {
+  try {
+    const resource = await ProtectedResource.findOne({
+      slug: req.params.slug?.toLowerCase(),
+      resourceType: 'PAGE',
+      isActive: true
+    });
+    if (!resource) return res.status(404).json({ error: 'Protected page not found.' });
+
+    req.params.id = resource._id;
+    return accessProtectedResource(req, res);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load protected page.' });
   }
 };
 

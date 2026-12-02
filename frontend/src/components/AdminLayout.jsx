@@ -6,11 +6,11 @@ import {
   LayoutGrid, Users, Package, Shield, Ticket, Settings,
   Search, ChevronDown, ChevronRight, CreditCard, Share2,
   FolderLock, Sparkles, ExternalLink, LogOut, Database,
-  LifeBuoy, Store, Activity, Tag, Layers, Rocket
+  LifeBuoy, Store, Activity, Tag, Layers, Rocket, Code2, MousePointerClick, ShieldAlert
 } from 'lucide-react';
 
 export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboard / Overview', openTicketsCount = 0, children }) {
-  const { user, isClerkEnabled, logout, dbError } = useAuth();
+  const { user, isClerkEnabled, isSuperAdmin, logout, dbError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -42,10 +42,13 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
     { label: 'Dashboard Overview', path: '/admin', icon: LayoutGrid },
     { label: 'Users & CRM Directory', path: '/admin/users', icon: Users },
     { label: 'CRM Sales Pipeline', path: '/admin/crm', icon: Layers },
-    { label: 'Products & Plans', path: '/admin/products', icon: Package },
+    { label: 'Products & Bundles', path: '/admin/products', icon: Package },
+    { label: 'BuyNow Buttons', path: '/admin/buy-buttons', icon: MousePointerClick },
     { label: 'Orders & Invoices', path: '/admin/orders', icon: CreditCard },
     { label: 'Coupons & Discounts', path: '/admin/coupons', icon: Tag },
-    { label: 'Protect Content Vault', path: '/admin/resources', icon: FolderLock },
+    { label: 'Protect Content & Pages', path: '/admin/resources', icon: FolderLock },
+    { label: 'SaaS API & Integrations', path: '/admin/integrations', icon: Code2 },
+    ...(isSuperAdmin ? [{ label: 'SuperAdmin Controls', path: '/admin/admins', icon: ShieldAlert }] : []),
     { label: 'Affiliate Program', path: '/admin/affiliates', icon: Share2 },
     { label: 'Helpdesk Tickets', path: '/admin/tickets', icon: Ticket },
     { label: 'Site Configuration', path: '/admin/settings', icon: Settings },
@@ -141,26 +144,43 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
             </div>
           )}
 
-          {/* Products & Coupons */}
-          <button className={`nav-item ${isActive('/admin/products') || isActive('/admin/coupons') ? 'active' : ''}`} onClick={() => toggleGroup('products')}>
+          {/* Products, Bundles & BuyNow */}
+          <button className={`nav-item ${isActive('/admin/products') || isActive('/admin/coupons') || isActive('/admin/buy-buttons') ? 'active' : ''}`} onClick={() => toggleGroup('products')}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Package size={16} /> Products
+              <Package size={16} /> Products & Store
             </span>
             {openGroups.products ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </button>
           {openGroups.products && (
             <div className="nav-tree">
-              <Link to="/admin/products" className={`nav-subitem ${isActive('/admin/products') ? 'active' : ''}`}>Manage Products</Link>
+              <Link to="/admin/products" className={`nav-subitem ${isActive('/admin/products') ? 'active' : ''}`}>Products & Bundles</Link>
+              <Link to="/admin/buy-buttons" className={`nav-subitem ${isActive('/admin/buy-buttons') ? 'active' : ''}`}>BuyNow Buttons</Link>
               <Link to="/admin/coupons" className={`nav-subitem ${isActive('/admin/coupons') ? 'active' : ''}`}>Coupons</Link>
             </div>
           )}
 
-          {/* Protect Content */}
+          {/* Protect Content & Pages */}
           <Link to="/admin/resources" className={`nav-item ${isActive('/admin/resources') ? 'active' : ''}`}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <FolderLock size={16} /> Protect Content
             </span>
           </Link>
+
+          {/* SaaS API & Integrations */}
+          <Link to="/admin/integrations" className={`nav-item ${isActive('/admin/integrations') ? 'active' : ''}`}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Code2 size={16} /> SaaS API & SDK
+            </span>
+          </Link>
+
+          {/* SuperAdmin Controls */}
+          {isSuperAdmin && (
+            <Link to="/admin/admins" className={`nav-item ${isActive('/admin/admins') ? 'active' : ''}`}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <ShieldAlert size={16} /> Admin Controls
+              </span>
+            </Link>
+          )}
 
           {/* Affiliates */}
           <Link to="/admin/affiliates" className={`nav-item ${isActive('/admin/affiliates') ? 'active' : ''}`}>

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.middleware.js';
-import { requireAdmin } from '../middleware/admin.middleware.js';
+import { requireAdmin, requireSuperAdmin } from '../middleware/admin.middleware.js';
 import { getDashboardOverview } from '../controllers/admin.dashboard.controller.js';
 import {
   getUsers,
@@ -38,6 +38,18 @@ import {
   updateSiteSettings,
   getActivityLogs
 } from '../controllers/admin.ops.controller.js';
+import {
+  getAdmins,
+  promoteOrCreateAdmin,
+  updateAdminPermissions,
+  demoteAdmin,
+  getBuyButtons,
+  createBuyButton,
+  deleteBuyButton,
+  getApiKeys,
+  createApiKey,
+  revokeApiKey
+} from '../controllers/admin.saas.controller.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -90,5 +102,21 @@ router.post('/affiliates/commissions/:id/pay', markCommissionPaid);
 router.get('/settings', getSiteSettings);
 router.put('/settings', updateSiteSettings);
 router.get('/logs', getActivityLogs);
+
+// BuyNow Buttons
+router.get('/buy-buttons', getBuyButtons);
+router.post('/buy-buttons', createBuyButton);
+router.delete('/buy-buttons/:id', deleteBuyButton);
+
+// SaaS API Keys & Webhooks
+router.get('/api-keys', getApiKeys);
+router.post('/api-keys', createApiKey);
+router.delete('/api-keys/:id', revokeApiKey);
+
+// Super Admin Controls
+router.get('/admins', requireSuperAdmin, getAdmins);
+router.post('/admins', requireSuperAdmin, promoteOrCreateAdmin);
+router.patch('/admins/:id', requireSuperAdmin, updateAdminPermissions);
+router.delete('/admins/:id', requireSuperAdmin, demoteAdmin);
 
 export default router;

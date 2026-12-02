@@ -19,6 +19,11 @@ const productSchema = new mongoose.Schema({
   },
   trialDays: { type: Number, default: 0 },
   features: [{ type: String }],
+  isBundle: { type: Boolean, default: false },
+  bundledProducts: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product'
+  }],
   protectedResources: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'ProtectedResource'
