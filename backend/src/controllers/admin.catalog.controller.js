@@ -188,7 +188,12 @@ export const getAdminResources = async (req, res) => {
 
 export const createResource = async (req, res) => {
   try {
-    const { title, slug, description, resourceType = 'LINK', category = 'General', payload, fileSizeLabel = '', linkedProductIds = [] } = req.body;
+    const {
+      title, slug, description, resourceType = 'LINK', category = 'General',
+      payload, fileSizeLabel = '', linkedProductIds = [],
+      hideFromDashboard = false, displayInsideLayout = true, template = 'saas-card',
+      isFreeAccess = false, noAccessUrl = ''
+    } = req.body;
     if (!title || !payload) return res.status(400).json({ error: 'Title and Payload are required.' });
 
     const cleanSlug = slug
@@ -202,7 +207,12 @@ export const createResource = async (req, res) => {
       resourceType,
       category,
       payload,
-      fileSizeLabel
+      fileSizeLabel,
+      hideFromDashboard: Boolean(hideFromDashboard),
+      displayInsideLayout: Boolean(displayInsideLayout),
+      template,
+      isFreeAccess: Boolean(isFreeAccess),
+      noAccessUrl
     });
 
     if (Array.isArray(linkedProductIds) && linkedProductIds.length > 0) {
@@ -227,12 +237,26 @@ export const createResource = async (req, res) => {
 
 export const updateResource = async (req, res) => {
   try {
-    const updateData = { ...req.body };
+    const { linkedProductIds, ...rest } = req.body;
+    const updateData = { ...rest };
+    if (updateData.slug) {
+      updateData.slug = updateData.slug.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/(^-|-$)/g, '');
+    }
     if (updateData.payload) {
       updateData.payload = encryptPayload(updateData.payload);
     }
     const resource = await ProtectedResource.findByIdAndUpdate(req.params.id, updateData, { new: true });
     if (!resource) return res.status(404).json({ error: 'Resource not found.' });
+
+    if (Array.isArray(linkedProductIds)) {
+      await Product.updateMany({}, { $pull: { protectedResources: resource._id } });
+      if (linkedProductIds.length > 0) {
+        await Product.updateMany(
+          { _id: { $in: linkedProductIds } },
+          { $addToSet: { protectedResources: resource._id } }
+        );
+      }
+    }
     res.json({ resource });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update resource.' });

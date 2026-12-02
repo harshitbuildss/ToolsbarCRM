@@ -13,6 +13,11 @@ const protectedResourceSchema = new mongoose.Schema({
   category: { type: String, default: 'General' },
   payload: { type: String, required: true }, // Encrypted at rest via AES-256-GCM
   fileSizeLabel: { type: String, default: '' }, // e.g. "2.6 GB", "420 MB"
+  hideFromDashboard: { type: Boolean, default: false },
+  displayInsideLayout: { type: Boolean, default: true },
+  template: { type: String, default: 'saas-card' }, // 'saas-card' | 'full-html' | 'minimal'
+  isFreeAccess: { type: Boolean, default: false },
+  noAccessUrl: { type: String, default: '' },
   isActive: { type: Boolean, default: true },
   accessCount: { type: Number, default: 0 }
 }, {

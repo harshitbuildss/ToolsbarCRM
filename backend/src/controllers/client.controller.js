@@ -200,15 +200,21 @@ export const getMyPortalData = async (req, res) => {
     // Collect unlocked resources from active subscriptions (expanding bundles, or all if ADMIN)
     let unlockedResources = [];
     if (['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
-      unlockedResources = await ProtectedResource.find({ isActive: true }).select('-payload').sort({ createdAt: -1 });
+      unlockedResources = await ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 });
     } else {
       const activeSubs = subscriptions.filter(s => s.status === 'ACTIVE' && new Date(s.currentPeriodEnd) >= now);
       const resMap = new Map();
       const extraProductIds = [];
 
+      // Include free-access resources
+      const freeResources = await ProtectedResource.find({ isActive: true, isFreeAccess: true, hideFromDashboard: { $ne: true } }).select('-payload');
+      for (const fr of freeResources) {
+        resMap.set(String(fr._id), { ...fr.toObject(), unlockedVia: 'Free Access' });
+      }
+
       for (const sub of activeSubs) {
         for (const r of sub.product?.protectedResources || []) {
-          if (r.isActive && !resMap.has(String(r._id))) {
+          if (r.isActive && !r.hideFromDashboard && !resMap.has(String(r._id))) {
             const obj = r.toObject();
             delete obj.payload;
             resMap.set(String(r._id), { ...obj, unlockedVia: sub.product.title });
@@ -223,7 +229,7 @@ export const getMyPortalData = async (req, res) => {
         const bundled = await Product.find({ _id: { $in: extraProductIds } }).populate('protectedResources');
         for (const bp of bundled) {
           for (const r of bp.protectedResources || []) {
-            if (r.isActive && !resMap.has(String(r._id))) {
+            if (r.isActive && !r.hideFromDashboard && !resMap.has(String(r._id))) {
               const obj = r.toObject();
               delete obj.payload;
               resMap.set(String(r._id), { ...obj, unlockedVia: `${bp.title} (Bundle)` });
@@ -252,7 +258,7 @@ export const accessProtectedResource = async (req, res) => {
     const resource = await ProtectedResource.findOne({ _id: req.params.id, isActive: true });
     if (!resource) return res.status(404).json({ error: 'Resource not found.' });
 
-    if (!['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
+    if (!['SUPER_ADMIN', 'ADMIN'].includes(req.user.role) && !resource.isFreeAccess) {
       const now = new Date();
       const activeSubs = await Subscription.find({
         user: req.user._id,
@@ -273,7 +279,10 @@ export const accessProtectedResource = async (req, res) => {
       }
 
       if (!hasAccess) {
-        return res.status(403).json({ error: 'Your active membership does not include this resource.' });
+        return res.status(403).json({
+          error: 'Your active membership does not include this resource.',
+          noAccessUrl: resource.noAccessUrl || ''
+        });
       }
     }
 
