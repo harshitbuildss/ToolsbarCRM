@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SignIn, SignUp } from '@clerk/clerk-react';
+import { SignIn, SignUp } from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
 import { Sparkles, AlertCircle } from 'lucide-react';
 
@@ -29,7 +29,7 @@ export function LoginPage() {
       </div>
 
       {isClerkEnabled ? (
-        <SignIn routing="path" path="/login" signUpUrl="/register" afterSignInUrl="/portal" />
+        <SignIn routing="path" path="/login" signUpUrl="/register" fallbackRedirectUrl="/portal" />
       ) : (
         <div className="saas-card" style={{ width: '100%', maxWidth: '410px', padding: '30px' }}>
           <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Sign In (Preview Mode)</h2>
@@ -84,7 +84,7 @@ export function RegisterPage() {
       </div>
 
       {isClerkEnabled ? (
-        <SignUp routing="path" path="/register" signInUrl="/login" afterSignUpUrl="/portal" />
+        <SignUp routing="path" path="/register" signInUrl="/login" fallbackRedirectUrl="/portal" />
       ) : (
         <div className="saas-card" style={{ width: '100%', maxWidth: '410px', padding: '30px' }}>
           <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Create Account</h2>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { UserButton } from '@clerk/clerk-react';
+import { UserButton } from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
 import {
   LayoutGrid, Users, Package, Shield, Ticket, Settings,
