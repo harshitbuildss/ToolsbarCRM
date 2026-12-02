@@ -1,0 +1,149 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { ClerkProvider, useAuth as useClerkAuth, useUser as useClerkUser } from '@clerk/clerk-react';
+import api, { setTokenGetter } from '../api/client';
+
+const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '';
+export const isClerkEnabled = Boolean(CLERK_KEY && !CLERK_KEY.includes('YOUR_'));
+
+const AuthContext = createContext(null);
+
+function ClerkAuthSync({ children }) {
+  const { isLoaded, isSignedIn, getToken, signOut } = useClerkAuth();
+  const { user: clerkUser } = useClerkUser();
+  const [dbUser, setDbUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState(null);
+
+  const syncWithBackend = useCallback(async () => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setDbUser(null);
+      setLoading(false);
+      return;
+    }
+    try {
+      setTokenGetter(() => getToken());
+      const res = await api.get('/auth/me');
+      setDbUser(res.data.user);
+      setDbError(null);
+    } catch (err) {
+      setDbError(err.response?.data?.error || 'Backend unavailable');
+    } finally {
+      setLoading(false);
+    }
+  }, [isLoaded, isSignedIn, getToken]);
+
+  useEffect(() => {
+    syncWithBackend();
+  }, [syncWithBackend]);
+
+  const logout = async () => {
+    await signOut();
+    setDbUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{
+      user: dbUser,
+      clerkUser,
+      isSignedIn,
+      loading: !isLoaded || loading,
+      dbError,
+      isAdmin: dbUser?.role === 'ADMIN' || dbUser?.role === 'SUPPORT',
+      isClerkEnabled: true,
+      refreshUser: syncWithBackend,
+      logout
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+function LocalFallbackAuth({ children }) {
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('toolsbar_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState(null);
+
+  const refreshUser = useCallback(async () => {
+    const token = localStorage.getItem('toolsbar_token');
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await api.get('/auth/me');
+      setUser(res.data.user);
+      localStorage.setItem('toolsbar_user', JSON.stringify(res.data.user));
+      setDbError(null);
+    } catch (err) {
+      if (err.response?.status === 503) {
+        setDbError(err.response.data.error);
+      } else {
+        localStorage.removeItem('toolsbar_token');
+        localStorage.removeItem('toolsbar_user');
+        setUser(null);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshUser();
+  }, [refreshUser]);
+
+  const login = async (email, password) => {
+    const res = await api.post('/auth/login', { email, password });
+    localStorage.setItem('toolsbar_token', res.data.token);
+    localStorage.setItem('toolsbar_user', JSON.stringify(res.data.user));
+    setUser(res.data.user);
+    return res.data;
+  };
+
+  const register = async (email, password, name) => {
+    const res = await api.post('/auth/register', { email, password, name });
+    localStorage.setItem('toolsbar_token', res.data.token);
+    localStorage.setItem('toolsbar_user', JSON.stringify(res.data.user));
+    setUser(res.data.user);
+    return res.data;
+  };
+
+  const logout = () => {
+    localStorage.removeItem('toolsbar_token');
+    localStorage.removeItem('toolsbar_user');
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{
+      user,
+      isSignedIn: Boolean(user),
+      loading,
+      dbError,
+      isAdmin: user?.role === 'ADMIN' || user?.role === 'SUPPORT',
+      isClerkEnabled: false,
+      login,
+      register,
+      refreshUser,
+      logout
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function AuthProvider({ children }) {
+  if (isClerkEnabled) {
+    return (
+      <ClerkProvider publishableKey={CLERK_KEY}>
+        <ClerkAuthSync>{children}</ClerkAuthSync>
+      </ClerkProvider>
+    );
+  }
+  return <LocalFallbackAuth>{children}</LocalFallbackAuth>;
+}
+
+export const useAuth = () => useContext(AuthContext);

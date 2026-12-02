@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.db
+*.sqlite
+
+# Build outputs
+dist/
+*/dist/
+.vercel/
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
