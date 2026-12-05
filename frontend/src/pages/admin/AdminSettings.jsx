@@ -6,7 +6,7 @@ import { Save } from 'lucide-react';
 export default function AdminSettings() {
   const [form, setForm] = useState({
     siteName: 'Toolsbar CMS',
-    supportEmail: 'support@toolsbar.com',
+    supportEmail: 'connectoolsbar@gmail.com',
     defaultCurrency: 'INR',
     cronEnabled: true,
     autoresponderEnabled: true,

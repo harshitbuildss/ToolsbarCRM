@@ -55,9 +55,14 @@ export default function ProtectedPageView() {
     (document.body?.getAttribute('toolsbar') === 'active' ||
       document.documentElement?.getAttribute('data-toolsbar-extension') === 'active');
 
+  // Normalize any legacy hubskit links/emails to ToolsBar routes & connectoolsbar@gmail.com
+  const sanitizedPayload = (resource.payload || '')
+    .replace(/https?:\/\/[^"'\s]*hubskit\.com[^"'\s]*/gi, '/download-extension')
+    .replace(/admin@(hubskit\.com|groupbuyseotools\.store)/gi, 'connectoolsbar@gmail.com');
+
   const htmlPayload = extDetectedOnParent
-    ? `${resource.payload}<script>if(document.body)document.body.setAttribute('toolsbar','active');</script>`
-    : resource.payload;
+    ? `${sanitizedPayload}<script>if(document.body)document.body.setAttribute('toolsbar','active');</script>`
+    : sanitizedPayload;
 
   if (isHtml) {
     return (

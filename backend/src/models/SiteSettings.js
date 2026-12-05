@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const siteSettingsSchema = new mongoose.Schema({
   key: { type: String, default: 'global', unique: true },
   siteName: { type: String, default: 'Toolsbar CMS' },
-  supportEmail: { type: String, default: 'support@toolsbar.com' },
+  supportEmail: { type: String, default: 'connectoolsbar@gmail.com' },
   defaultCurrency: { type: String, default: 'INR' },
   maintenanceMode: { type: Boolean, default: false },
   cronEnabled: { type: Boolean, default: true },

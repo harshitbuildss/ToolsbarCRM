@@ -60,16 +60,24 @@ async function handleAccessTool(productName, authToken, sender) {
   if (product.dataType === "Cookies" && Array.isArray(parsedData)) {
     for (const cookie of parsedData) {
       if (!cookie.name || cookie.value === undefined) continue;
+      const isHostPrefix = cookie.name.startsWith("__Host-");
       const cookieDetails = {
         url: targetUrl,
         name: cookie.name,
         value: String(cookie.value),
         path: cookie.path || "/",
-        secure: cookie.secure !== undefined ? Boolean(cookie.secure) : targetUrl.startsWith("https"),
+        secure: isHostPrefix || cookie.sameSite === "no_restriction" ? true : (cookie.secure !== undefined ? Boolean(cookie.secure) : targetUrl.startsWith("https")),
         httpOnly: Boolean(cookie.httpOnly)
       };
-      if (cookie.domain) cookieDetails.domain = cookie.domain;
-      if (cookie.expirationDate) cookieDetails.expirationDate = cookie.expirationDate;
+      if (cookie.domain && !cookie.hostOnly && !isHostPrefix) {
+        cookieDetails.domain = cookie.domain;
+      }
+      if (["lax", "strict", "no_restriction"].includes(cookie.sameSite)) {
+        cookieDetails.sameSite = cookie.sameSite;
+      }
+      if (cookie.expirationDate && !cookie.session) {
+        cookieDetails.expirationDate = cookie.expirationDate;
+      }
       try {
         await chrome.cookies.set(cookieDetails);
       } catch (err) {

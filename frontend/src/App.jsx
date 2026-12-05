@@ -9,6 +9,7 @@ const ClientPortal = lazy(() => import('./pages/ClientPortal'));
 const BuyButtonPage = lazy(() => import('./pages/BuyButtonPage'));
 const ProtectedPageView = lazy(() => import('./pages/ProtectedPageView'));
 const MembersDashboard = lazy(() => import('./pages/MembersDashboard'));
+const ExtensionDownloadPage = lazy(() => import('./pages/ExtensionDownloadPage'));
 
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
@@ -56,6 +57,7 @@ export default function App() {
           {/* Public Storefront, BuyNow Checkout & Clerk Auth */}
           <Route path="/" element={<Navigate to="/store" replace />} />
           <Route path="/store" element={<Storefront />} />
+          <Route path="/download-extension" element={<ExtensionDownloadPage />} />
           <Route path="/buy/:buttonId" element={<BuyButtonPage />} />
           <Route path="/login/*" element={<LoginPage />} />
           <Route path="/register/*" element={<RegisterPage />} />

@@ -27,7 +27,7 @@ async function seed() {
     { key: 'global' },
     {
       siteName: 'Toolsbar CMS',
-      supportEmail: 'support@toolsbar.com',
+      supportEmail: 'connectoolsbar@gmail.com',
       defaultCurrency: 'INR',
       cronEnabled: true,
       razorpayEnabled: true,

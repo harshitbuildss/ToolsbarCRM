@@ -232,8 +232,9 @@ export const getMemberTools = async (req, res) => {
 
 export const getExtensionSessionByProductName = async (req, res) => {
   try {
-    const { productName } = req.params;
-    const tool = await ToolSession.findOne({ productName: decodeURIComponent(productName), isActive: true });
+    const rawName = decodeURIComponent(req.params.productName || '').trim();
+    const escaped = rawName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const tool = await ToolSession.findOne({ productName: { $regex: new RegExp(`^${escaped}$`, 'i') }, isActive: true });
     if (!tool) return res.status(404).json({ error: 'Tool session not found.' });
 
     const allowedProductIds = await getUnlockedProductIdsForUser(req.user);

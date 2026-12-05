@@ -308,7 +308,8 @@ export default function AdminResources() {
       <div class="step"><strong>2. Developer Mode</strong><br/>Enable Developer Mode in chrome://extensions.</div>
       <div class="step"><strong>3. Load Unpacked</strong><br/>Extract and load the ToolsBar extension folder.</div>
     </div>
-    <a class="dl" href="/admin/extension" target="_top">Download ToolsBar Extension</a>
+    <a class="dl" href="/download-extension" target="_top">Download ToolsBar Extension</a>
+    <p style="margin-top:16px;font-size:12px">Need help? Contact <a href="mailto:connectoolsbar@gmail.com" style="color:#a78bfa">connectoolsbar@gmail.com</a></p>
   </div>
   <div id="ext-active" class="card" style="display:none">
     <h1>${form.title || 'Tool Access'}</h1>
