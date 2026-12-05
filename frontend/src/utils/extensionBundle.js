@@ -1,7 +1,7 @@
 export const MANIFEST_CODE = `{
   "name": "ToolsBar",
   "description": "ToolsBar — Official 1-click session extension exclusively for ToolsBar CRM & Members Dashboard.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "manifest_version": 3,
   "action": { "default_title": "ToolsBar Extension" },
   "background": { "service_worker": "./src/bg.js" },
@@ -51,16 +51,18 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".access_btn");
     if (!btn) return;
+    if (window !== window.top && btn.id !== "toolsbar-parent-bridge-btn") return;
     if (btn.classList.contains("loading") || btn.classList.contains("completed")) return;
 
     const productName = btn.getAttribute("data-productname");
     if (!productName) return;
 
-    let authToken = btn.getAttribute("data-token") || "";
+    let authToken = "";
+    try {
+      authToken = localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || "";
+    } catch {}
     if (!authToken) {
-      try {
-        authToken = localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || "";
-      } catch {}
+      authToken = btn.getAttribute("data-token") || "";
     }
 
     btn.classList.remove("failed", "completed");
@@ -119,13 +121,18 @@ async function handleAccessTool(productName, authToken, sender) {
 
   const headers = token ? { Authorization: "Bearer " + token } : {};
   const res = await fetch(CRM_EXTENSION_API + "/session/" + encodeURIComponent(productName), { headers, credentials: "include" });
-  if (!res.ok) throw new Error("Access denied or tool not found (" + res.status + ")");
+  if (!res.ok) {
+    let detail = "";
+    try { const errJson = await res.json(); detail = errJson?.error || ""; } catch {}
+    throw new Error(detail || ("Access denied or tool not found (" + res.status + ")"));
+  }
 
   const product = await res.json();
-  if (!product || !product.redirectUrl) throw new Error("Invalid product configuration");
+  if (!product || !product.redirectUrl) throw new Error("Invalid product configuration (missing Redirect URL)");
 
   const parsedData = typeof product.data === "string" ? JSON.parse(product.data) : product.data;
-  const targetUrl = product.redirectUrl;
+  const rawUrl = String(product.redirectUrl).trim();
+  const targetUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : ("https://" + rawUrl);
 
   if (product.dataType === "Cookies" && Array.isArray(parsedData)) {
     for (const cookie of parsedData) {

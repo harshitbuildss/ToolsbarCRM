@@ -40,22 +40,28 @@ async function handleAccessTool(productName, authToken, sender) {
   );
 
   if (!res.ok) {
-    throw new Error(`Access denied or "${productName}" not found (${res.status})`);
+    let detail = "";
+    try {
+      const errJson = await res.json();
+      detail = errJson?.error || "";
+    } catch {}
+    throw new Error(detail || `Access denied or "${productName}" not found (${res.status})`);
   }
 
   const product = await res.json();
   if (!product || !product.redirectUrl) {
-    throw new Error("Invalid product configuration");
+    throw new Error("Invalid product configuration (missing Redirect URL)");
   }
 
   let parsedData = [];
   try {
     parsedData = typeof product.data === "string" ? JSON.parse(product.data) : product.data;
   } catch {
-    throw new Error("Invalid JSON session data");
+    throw new Error("Invalid JSON session data in Update Panel");
   }
 
-  const targetUrl = product.redirectUrl;
+  const rawUrl = String(product.redirectUrl).trim();
+  const targetUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
 
   if (product.dataType === "Cookies" && Array.isArray(parsedData)) {
     for (const cookie of parsedData) {

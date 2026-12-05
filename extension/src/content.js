@@ -29,17 +29,20 @@
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".access_btn");
     if (!btn) return;
+    // Inside Product Page srcDoc iframe, let the parent bridge handle clicks so a fresh Clerk token is used
+    if (window !== window.top && btn.id !== "toolsbar-parent-bridge-btn") return;
     if (btn.classList.contains("loading") || btn.classList.contains("completed")) return;
 
     const productName = btn.getAttribute("data-productname");
     if (!productName) return;
 
-    // Resolve auth token from button attribute, window, or localStorage
-    let authToken = btn.getAttribute("data-token") || "";
+    // Always prefer the freshest token in localStorage over a potentially stale data-token attribute
+    let authToken = "";
+    try {
+      authToken = localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || "";
+    } catch {}
     if (!authToken) {
-      try {
-        authToken = localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || "";
-      } catch {}
+      authToken = btn.getAttribute("data-token") || "";
     }
 
     btn.classList.remove("failed", "completed");

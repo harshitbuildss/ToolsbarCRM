@@ -10,6 +10,7 @@ export default function ProtectedPageView() {
   const [loading, setLoading] = useState(true);
 
   const iframeRef = React.useRef(null);
+  const [launchError, setLaunchError] = useState('');
   const [extActive, setExtActive] = useState(() =>
     typeof document !== 'undefined' &&
     (document.body?.getAttribute('toolsbar') === 'active' ||
@@ -26,6 +27,10 @@ export default function ProtectedPageView() {
     window.addEventListener('toolsbar:active', syncExt);
 
     const onResult = (e) => {
+      if (e.detail && !e.detail.success && e.detail.error) {
+        setLaunchError(e.detail.error);
+        setTimeout(() => setLaunchError(''), 6000);
+      }
       try {
         iframeRef.current?.contentWindow?.postMessage(
           { type: 'TOOLSBAR_ACCESS_RESULT', ...(e.detail || {}) },
@@ -144,8 +149,6 @@ export default function ProtectedPageView() {
       document.addEventListener('click', function(e){
         var b = e.target.closest('.access_btn');
         if(!b) return;
-        // If content.js is injected directly in this iframe, let it handle the click natively
-        if(document.documentElement.getAttribute('data-toolsbar-extension') === 'active') return;
         if(b.classList.contains('loading') || b.classList.contains('completed')) return;
         var pn = b.getAttribute('data-productname');
         if(!pn) return;
@@ -174,6 +177,16 @@ export default function ProtectedPageView() {
             <Link to="/members-dashboard" className="btn btn-dark btn-sm" style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.25)' }}>
               <ArrowLeft size={14} /> Tools Dashboard
             </Link>
+          </div>
+        )}
+        {launchError && (
+          <div style={{
+            position: 'fixed', top: '16px', right: '16px', zIndex: 100,
+            background: '#dc2626', color: '#fff', padding: '12px 18px',
+            borderRadius: '10px', fontSize: '13px', fontWeight: 600,
+            boxShadow: '0 10px 25px rgba(0,0,0,0.35)', maxWidth: '380px'
+          }}>
+            Launch Error: {launchError}
           </div>
         )}
         <iframe
