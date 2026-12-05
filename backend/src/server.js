@@ -65,8 +65,11 @@ app.use('/api', async (req, res, next) => {
   }
   if (req.path === '/auth/status') return next();
   if (!getDbStatus().connected) {
+    const hasUri = Boolean(process.env.MONGODB_URI && !process.env.MONGODB_URI.includes('<username>'));
     return res.status(503).json({
-      error: 'MongoDB is not connected. Please set your MONGODB_URI in environment variables.'
+      error: hasUri
+        ? 'Database connection temporarily unavailable. Please refresh and try again.'
+        : 'MongoDB is not connected. Please set your MONGODB_URI in environment variables.'
     });
   }
   next();

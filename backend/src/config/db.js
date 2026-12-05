@@ -13,12 +13,19 @@ export const connectDB = async () => {
     return false;
   }
 
+  // If a previous connection dropped (readyState 0 or 3), discard the stale resolved promise
+  if (mongoose.connection.readyState !== 2) {
+    cachedPromise = null;
+    global.__mongoosePromise = null;
+  }
+
   try {
     if (!cachedPromise) {
       cachedPromise = mongoose.connect(uri, {
-        maxPoolSize: 10,
-        minPoolSize: 1,
-        serverSelectionTimeoutMS: 5000,
+        maxPoolSize: 5,
+        minPoolSize: 0,
+        serverSelectionTimeoutMS: 15000,
+        connectTimeoutMS: 15000,
         socketTimeoutMS: 20000
       });
       global.__mongoosePromise = cachedPromise;
