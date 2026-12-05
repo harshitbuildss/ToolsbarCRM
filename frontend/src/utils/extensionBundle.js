@@ -69,8 +69,14 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
 
     chrome.runtime.sendMessage({ action: "ACCESS_TOOL", productName, authToken }, (response) => {
       btn.classList.remove("loading");
-      if (chrome.runtime.lastError || !response || !response.success) {
-        console.error("[ToolsBar] Launch failed:", chrome.runtime.lastError?.message || response?.error);
+      const ok = !chrome.runtime.lastError && Boolean(response && response.success);
+      const errMsg = chrome.runtime.lastError?.message || response?.error || "";
+      window.dispatchEvent(new CustomEvent("toolsbar:access-result", {
+        detail: { productName, success: ok, error: errMsg }
+      }));
+      if (!ok) {
+        console.error("[ToolsBar] Launch failed:", errMsg);
+        if (errMsg) btn.title = errMsg;
         btn.classList.add("failed");
         setTimeout(() => {
           btn.classList.remove("failed");

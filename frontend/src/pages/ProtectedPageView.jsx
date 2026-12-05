@@ -9,20 +9,59 @@ export default function ProtectedPageView() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const [bridgeProduct, setBridgeProduct] = useState(null);
+  const iframeRef = React.useRef(null);
+  const [extActive, setExtActive] = useState(() =>
+    typeof document !== 'undefined' &&
+    (document.body?.getAttribute('toolsbar') === 'active' ||
+      document.documentElement?.getAttribute('data-toolsbar-extension') === 'active')
+  );
 
   useEffect(() => {
-    const onMsg = (e) => {
+    const syncExt = () => {
+      setExtActive(true);
+      try {
+        iframeRef.current?.contentWindow?.postMessage({ type: 'TOOLSBAR_SET_ACTIVE' }, '*');
+      } catch {}
+    };
+    window.addEventListener('toolsbar:active', syncExt);
+
+    const onResult = (e) => {
+      try {
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'TOOLSBAR_ACCESS_RESULT', ...(e.detail || {}) },
+          '*'
+        );
+      } catch {}
+    };
+    window.addEventListener('toolsbar:access-result', onResult);
+
+    const onMsg = async (e) => {
       if (e.data?.type === 'TOOLSBAR_ACCESS_TOOL' && e.data?.productName) {
-        setBridgeProduct(e.data.productName);
-        setTimeout(() => {
-          const el = document.getElementById('toolsbar-parent-bridge-btn');
-          if (el) el.click();
-        }, 30);
+        const el = document.getElementById('toolsbar-parent-bridge-btn');
+        if (!el) return;
+        let freshToken = '';
+        try {
+          if (window.Clerk?.session?.getToken) {
+            freshToken = (await window.Clerk.session.getToken()) || '';
+            if (freshToken) localStorage.setItem('toolsbar_clerk_token', freshToken);
+          }
+        } catch {}
+        if (!freshToken) {
+          freshToken = localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || '';
+        }
+        el.setAttribute('data-productname', e.data.productName);
+        el.setAttribute('data-token', freshToken);
+        el.classList.remove('loading', 'completed', 'failed');
+        el.disabled = false;
+        el.click();
       }
     };
     window.addEventListener('message', onMsg);
-    return () => window.removeEventListener('message', onMsg);
+    return () => {
+      window.removeEventListener('toolsbar:active', syncExt);
+      window.removeEventListener('toolsbar:access-result', onResult);
+      window.removeEventListener('message', onMsg);
+    };
   }, []);
 
   useEffect(() => {
@@ -65,11 +104,12 @@ export default function ProtectedPageView() {
     !resource.displayInsideLayout ||
     /<!doctype html|<html|<style|<div/i.test(resource.payload || '');
 
-  // If parent window already detected ToolsBar extension, forward toolsbar="active" into srcDoc immediately
+  // If parent window detected ToolsBar extension, forward toolsbar="active" into srcDoc immediately
   const extDetectedOnParent =
-    typeof document !== 'undefined' &&
-    (document.body?.getAttribute('toolsbar') === 'active' ||
-      document.documentElement?.getAttribute('data-toolsbar-extension') === 'active');
+    extActive ||
+    (typeof document !== 'undefined' &&
+      (document.body?.getAttribute('toolsbar') === 'active' ||
+        document.documentElement?.getAttribute('data-toolsbar-extension') === 'active'));
 
   // Normalize any legacy hubskit links/emails to ToolsBar routes & connectoolsbar@gmail.com
   const sanitizedPayload = (resource.payload || '')
@@ -77,15 +117,44 @@ export default function ProtectedPageView() {
     .replace(/admin@(hubskit\.com|groupbuyseotools\.store)/gi, 'connectoolsbar@gmail.com');
 
   const bridgeScript = `<script>
-    if(${extDetectedOnParent}){if(document.body)document.body.setAttribute('toolsbar','active');}
-    document.addEventListener('click', function(e){
-      var b = e.target.closest('.access_btn');
-      if(!b) return;
-      var pn = b.getAttribute('data-productname');
-      if(pn && typeof chrome === 'undefined'){
-        window.parent.postMessage({ type: 'TOOLSBAR_ACCESS_TOOL', productName: pn }, '*');
+    (function(){
+      function markActive(){
+        if(document.body) document.body.setAttribute('toolsbar','active');
       }
-    });
+      if(${extDetectedOnParent}) markActive();
+      window.addEventListener('message', function(ev){
+        if(!ev.data) return;
+        if(ev.data.type === 'TOOLSBAR_SET_ACTIVE') markActive();
+        if(ev.data.type === 'TOOLSBAR_ACCESS_RESULT'){
+          var btns = document.querySelectorAll('.access_btn');
+          btns.forEach(function(b){
+            if(!b.classList.contains('loading')) return;
+            b.classList.remove('loading');
+            if(ev.data.success){
+              b.classList.add('completed');
+              setTimeout(function(){ b.classList.remove('completed'); b.disabled = false; }, 2000);
+            } else {
+              b.classList.add('failed');
+              if(ev.data.error) b.title = ev.data.error;
+              setTimeout(function(){ b.classList.remove('failed'); b.disabled = false; }, 2500);
+            }
+          });
+        }
+      });
+      document.addEventListener('click', function(e){
+        var b = e.target.closest('.access_btn');
+        if(!b) return;
+        // If content.js is injected directly in this iframe, let it handle the click natively
+        if(document.documentElement.getAttribute('data-toolsbar-extension') === 'active') return;
+        if(b.classList.contains('loading') || b.classList.contains('completed')) return;
+        var pn = b.getAttribute('data-productname');
+        if(!pn) return;
+        b.classList.remove('failed','completed');
+        b.classList.add('loading');
+        b.disabled = true;
+        window.parent.postMessage({ type: 'TOOLSBAR_ACCESS_TOOL', productName: pn }, '*');
+      });
+    })();
   </script>`;
 
   const htmlPayload = `${sanitizedPayload}${bridgeScript}`;
@@ -96,8 +165,8 @@ export default function ProtectedPageView() {
         <button
           id="toolsbar-parent-bridge-btn"
           className="access_btn"
-          data-productname={bridgeProduct || ''}
-          data-token={localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || ''}
+          data-productname=""
+          data-token=""
           style={{ display: 'none' }}
         />
         {resource.displayInsideLayout && (
@@ -108,6 +177,7 @@ export default function ProtectedPageView() {
           </div>
         )}
         <iframe
+          ref={iframeRef}
           title={resource.title}
           srcDoc={htmlPayload}
           style={{ width: '100vw', height: '100vh', border: 'none', display: 'block' }}
