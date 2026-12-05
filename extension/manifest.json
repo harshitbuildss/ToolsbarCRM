@@ -1,7 +1,7 @@
 {
   "name": "ToolsBar",
-  "description": "ToolsBar — Secure 1-click access to premium SEO, AI & Design tools connected to Toolsbar CRM.",
-  "version": "2.0.0",
+  "description": "ToolsBar — Official 1-click session extension exclusively for ToolsBar CRM & Members Dashboard.",
+  "version": "2.1.0",
   "manifest_version": 3,
   "action": {
     "default_title": "ToolsBar Extension"
@@ -11,21 +11,25 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*/*"],
+      "matches": [
+        "https://toolsbarcrm.vercel.app/*",
+        "https://*.toolsbar.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
       "js": ["./src/content.js"],
-      "run_at": "document_end"
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
     }
   ],
   "permissions": [
     "tabs",
     "storage",
-    "unlimitedStorage",
     "activeTab",
     "cookies",
-    "scripting",
-    "browsingData",
-    "notifications",
-    "alarms"
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"

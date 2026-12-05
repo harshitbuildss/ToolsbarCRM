@@ -3,7 +3,7 @@ const CRM_EXTENSION_API = "https://toolsbarcrm.vercel.app/api/client/extension";
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === "ACCESS_TOOL") {
-    handleAccessTool(message.productName, message.authToken)
+    handleAccessTool(message.productName, message.authToken, sender)
       .then((result) => sendResponse(result))
       .catch((err) => {
         console.error("[ToolsBar] Access error:", err);
@@ -13,15 +13,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-async function handleAccessTool(productName, authToken) {
+async function handleAccessTool(productName, authToken, sender) {
+  let token = authToken || "";
+
+  // If clicked inside an iframe without direct localStorage access, read token from parent tab
+  if (!token && sender?.tab?.id) {
+    try {
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: sender.tab.id },
+        func: () => localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || ""
+      });
+      if (results?.[0]?.result) {
+        token = results[0].result;
+      }
+    } catch {}
+  }
+
   const headers = {};
-  if (authToken) {
-    headers["Authorization"] = `Bearer ${authToken}`;
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   const res = await fetch(
     `${CRM_EXTENSION_API}/session/${encodeURIComponent(productName)}`,
-    { headers }
+    { headers, credentials: "include" }
   );
 
   if (!res.ok) {

@@ -1,10 +1,13 @@
-// ToolsBar Content Script (Connected to Toolsbar CRM)
+// ToolsBar Official Content Script (ToolsBar Websites Only)
 (function () {
   const activate = () => {
     if (document.body) {
-      document.body.setAttribute("hubskit", "active");
       document.body.setAttribute("toolsbar", "active");
     }
+    if (document.documentElement) {
+      document.documentElement.setAttribute("data-toolsbar-extension", "active");
+    }
+    window.dispatchEvent(new CustomEvent("toolsbar:active"));
   };
 
   if (document.body) {
@@ -13,16 +16,31 @@
     document.addEventListener("DOMContentLoaded", activate);
   }
 
+  // Re-ensure attribute stays set on SPA route transitions
+  const observer = new MutationObserver(() => {
+    if (document.body && document.body.getAttribute("toolsbar") !== "active") {
+      document.body.setAttribute("toolsbar", "active");
+    }
+  });
+  if (document.documentElement) {
+    observer.observe(document.documentElement, { childList: true, subtree: false });
+  }
+
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".access_btn");
     if (!btn) return;
     if (btn.classList.contains("loading") || btn.classList.contains("completed")) return;
 
     const productName = btn.getAttribute("data-productname");
-    const db = btn.getAttribute("data-db") || "gbs";
-    const authToken = btn.getAttribute("data-token") || localStorage.getItem("toolsbar_token") || "";
-
     if (!productName) return;
+
+    // Resolve auth token from button attribute, window, or localStorage
+    let authToken = btn.getAttribute("data-token") || "";
+    if (!authToken) {
+      try {
+        authToken = localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || "";
+      } catch {}
+    }
 
     btn.classList.remove("failed", "completed");
     btn.classList.add("loading");
@@ -32,7 +50,6 @@
       {
         action: "ACCESS_TOOL",
         productName,
-        db,
         authToken
       },
       (response) => {

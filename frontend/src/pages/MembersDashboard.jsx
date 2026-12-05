@@ -22,16 +22,23 @@ export default function MembersDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkExt = setInterval(() => {
+    const check = () => {
       const active =
         document.body.getAttribute('toolsbar') === 'active' ||
-        document.body.getAttribute('hubskit') === 'active';
-      if (active) {
-        setExtActive(true);
-        clearInterval(checkExt);
-      }
-    }, 200);
-    return () => clearInterval(checkExt);
+        document.documentElement.getAttribute('data-toolsbar-extension') === 'active';
+      if (active) setExtActive(true);
+      return active;
+    };
+    if (check()) return;
+    const onReady = () => setExtActive(true);
+    window.addEventListener('toolsbar:active', onReady);
+    const checkExt = setInterval(() => {
+      if (check()) clearInterval(checkExt);
+    }, 250);
+    return () => {
+      clearInterval(checkExt);
+      window.removeEventListener('toolsbar:active', onReady);
+    };
   }, []);
 
   useEffect(() => {

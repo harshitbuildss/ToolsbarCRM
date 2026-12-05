@@ -26,12 +26,19 @@ function ClerkAuthSync({ children }) {
     if (!isLoaded) return;
     if (!isSignedIn) {
       sessionStorage.removeItem('toolsbar_db_user');
+      localStorage.removeItem('toolsbar_clerk_token');
       setDbUser(null);
       setLoading(false);
       return;
     }
     try {
-      setTokenGetter(() => getToken());
+      setTokenGetter(async () => {
+        const t = await getToken();
+        if (t) localStorage.setItem('toolsbar_clerk_token', t);
+        return t;
+      });
+      const t = await getToken();
+      if (t) localStorage.setItem('toolsbar_clerk_token', t);
       const res = await api.get('/auth/me');
       setDbUser(res.data.user);
       sessionStorage.setItem('toolsbar_db_user', JSON.stringify(res.data.user));

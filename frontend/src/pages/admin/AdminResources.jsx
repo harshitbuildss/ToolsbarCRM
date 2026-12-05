@@ -266,14 +266,79 @@ export default function AdminResources() {
               )}
 
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
                   <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#374151' }}>
                     {form.resourceType === 'PAGE' ? 'Page HTML / Content (Encrypted at Rest)' : 'Protected URL / Payload (Encrypted at Rest)'}
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600 }}>
-                    <input type="checkbox" checked={form.hideFromDashboard} onChange={e => setForm({ ...form, hideFromDashboard: e.target.checked })} />
-                    Hide from Dashboard
-                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    {form.resourceType === 'PAGE' && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => {
+                          const key = (form.slug || form.title || 'TOOL_SERVER_1').toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+                          const tpl = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToolsBar - ${form.title || 'Tool Access'}</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+    body{min-height:100vh;background:#070709;color:#f4f4f5;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{max-width:720px;width:100%;background:#111116;border:1px solid #27272a;border-radius:18px;padding:36px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+    h1{font-size:28px;font-weight:800;margin-bottom:10px}
+    p{color:#a1a1aa;font-size:15px;margin-bottom:24px}
+    .access_btn{background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;border:none;border-radius:12px;padding:15px 36px;font-size:16px;font-weight:700;cursor:pointer;text-transform:uppercase;transition:transform .2s}
+    .access_btn:hover:not(:disabled){transform:scale(1.04)}
+    .access_btn.loading{opacity:.7;cursor:wait}
+    .access_btn.completed{background:linear-gradient(135deg,#10b981,#059669)}
+    .access_btn.failed{background:#ef4444}
+    .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;text-align:left;margin:20px 0}
+    .step{background:#18181f;border:1px solid #27272a;padding:14px;border-radius:12px;font-size:13px}
+    .dl{display:inline-block;margin-top:14px;background:#7c3aed;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:700}
+  </style>
+</head>
+<body>
+  <div id="ext-notice" class="card" style="display:none">
+    <h1>Install ToolsBar Extension</h1>
+    <p>Install the official ToolsBar Chrome Extension to launch <strong>${form.title || 'this tool'}</strong>.</p>
+    <div class="steps">
+      <div class="step"><strong>1. Download</strong><br/>Get the ToolsBar Extension ZIP from your dashboard.</div>
+      <div class="step"><strong>2. Developer Mode</strong><br/>Enable Developer Mode in chrome://extensions.</div>
+      <div class="step"><strong>3. Load Unpacked</strong><br/>Extract and load the ToolsBar extension folder.</div>
+    </div>
+    <a class="dl" href="/admin/extension" target="_top">Download ToolsBar Extension</a>
+  </div>
+  <div id="ext-active" class="card" style="display:none">
+    <h1>${form.title || 'Tool Access'}</h1>
+    <p>ToolsBar Extension is active. Click below to launch your session.</p>
+    <button class="access_btn" data-productname="${key}" data-db="gbs">Access Now</button>
+  </div>
+  <script>
+    function checkExt(){
+      var ok = document.body.getAttribute('toolsbar') === 'active';
+      document.getElementById('ext-notice').style.display = ok ? 'none' : 'block';
+      document.getElementById('ext-active').style.display = ok ? 'block' : 'none';
+      return ok;
+    }
+    if(!checkExt()){
+      var id = setInterval(function(){ if(checkExt()) clearInterval(id); }, 100);
+    }
+  </script>
+</body>
+</html>`;
+                          setForm(prev => ({ ...prev, payload: tpl }));
+                        }}
+                      >
+                        Insert ToolsBar Access Template
+                      </button>
+                    )}
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600 }}>
+                      <input type="checkbox" checked={form.hideFromDashboard} onChange={e => setForm({ ...form, hideFromDashboard: e.target.checked })} />
+                      Hide from Dashboard
+                    </label>
+                  </div>
                 </div>
                 <textarea
                   className="input"
