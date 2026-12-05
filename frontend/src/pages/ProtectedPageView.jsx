@@ -9,6 +9,22 @@ export default function ProtectedPageView() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const [bridgeProduct, setBridgeProduct] = useState(null);
+
+  useEffect(() => {
+    const onMsg = (e) => {
+      if (e.data?.type === 'TOOLSBAR_ACCESS_TOOL' && e.data?.productName) {
+        setBridgeProduct(e.data.productName);
+        setTimeout(() => {
+          const el = document.getElementById('toolsbar-parent-bridge-btn');
+          if (el) el.click();
+        }, 30);
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
   useEffect(() => {
     api.get(`/client/pages/${slug}`)
       .then(res => setResource(res.data.resource))
@@ -60,13 +76,30 @@ export default function ProtectedPageView() {
     .replace(/https?:\/\/[^"'\s]*hubskit\.com[^"'\s]*/gi, '/download-extension')
     .replace(/admin@(hubskit\.com|groupbuyseotools\.store)/gi, 'connectoolsbar@gmail.com');
 
-  const htmlPayload = extDetectedOnParent
-    ? `${sanitizedPayload}<script>if(document.body)document.body.setAttribute('toolsbar','active');</script>`
-    : sanitizedPayload;
+  const bridgeScript = `<script>
+    if(${extDetectedOnParent}){if(document.body)document.body.setAttribute('toolsbar','active');}
+    document.addEventListener('click', function(e){
+      var b = e.target.closest('.access_btn');
+      if(!b) return;
+      var pn = b.getAttribute('data-productname');
+      if(pn && typeof chrome === 'undefined'){
+        window.parent.postMessage({ type: 'TOOLSBAR_ACCESS_TOOL', productName: pn }, '*');
+      }
+    });
+  </script>`;
+
+  const htmlPayload = `${sanitizedPayload}${bridgeScript}`;
 
   if (isHtml) {
     return (
       <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#fff', overflow: 'hidden' }}>
+        <button
+          id="toolsbar-parent-bridge-btn"
+          className="access_btn"
+          data-productname={bridgeProduct || ''}
+          data-token={localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || ''}
+          style={{ display: 'none' }}
+        />
         {resource.displayInsideLayout && (
           <div style={{ position: 'fixed', top: '14px', left: '14px', zIndex: 50, display: 'flex', gap: '8px' }}>
             <Link to="/members-dashboard" className="btn btn-dark btn-sm" style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.25)' }}>

@@ -54,6 +54,18 @@ function ClerkAuthSync({ children }) {
     syncWithBackend();
   }, [syncWithBackend]);
 
+  // Keep Clerk short-lived token fresh in localStorage for ToolsBar Chrome Extension
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    const interval = setInterval(async () => {
+      try {
+        const t = await getToken();
+        if (t) localStorage.setItem('toolsbar_clerk_token', t);
+      } catch {}
+    }, 45000);
+    return () => clearInterval(interval);
+  }, [isLoaded, isSignedIn, getToken]);
+
   const logout = async () => {
     await signOut();
     setDbUser(null);

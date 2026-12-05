@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { PageMeta } from './utils/pageMeta';
 
 const LoginPage = lazy(() => import('./pages/AuthPages').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('./pages/AuthPages').then(m => ({ default: m.RegisterPage })));
@@ -56,34 +57,34 @@ export default function App() {
         <Routes>
           {/* Public Storefront, BuyNow Checkout & Clerk Auth */}
           <Route path="/" element={<Navigate to="/store" replace />} />
-          <Route path="/store" element={<Storefront />} />
-          <Route path="/download-extension" element={<ExtensionDownloadPage />} />
-          <Route path="/buy/:buttonId" element={<BuyButtonPage />} />
-          <Route path="/login/*" element={<LoginPage />} />
-          <Route path="/register/*" element={<RegisterPage />} />
+          <Route path="/store" element={<PageMeta title="Storefront" badge="S" color="#10b981"><Storefront /></PageMeta>} />
+          <Route path="/download-extension" element={<PageMeta title="Download Extension" badge="E" color="#0ea5e9"><ExtensionDownloadPage /></PageMeta>} />
+          <Route path="/buy/:buttonId" element={<PageMeta title="Checkout" badge="$" color="#7c3aed"><BuyButtonPage /></PageMeta>} />
+          <Route path="/login/*" element={<PageMeta title="Sign In" badge="T" color="#4f46e5"><LoginPage /></PageMeta>} />
+          <Route path="/register/*" element={<PageMeta title="Create Account" badge="T" color="#4f46e5"><RegisterPage /></PageMeta>} />
 
           {/* Client Member Portal, Members Tool Dashboard & Gated Product Pages */}
-          <Route path="/portal" element={<ProtectedRoute><ClientPortal /></ProtectedRoute>} />
-          <Route path="/members-dashboard" element={<ProtectedRoute><MembersDashboard /></ProtectedRoute>} />
-          <Route path="/p/:slug" element={<ProtectedRoute><ProtectedPageView /></ProtectedRoute>} />
+          <Route path="/portal" element={<ProtectedRoute><PageMeta title="Member Portal" badge="P" color="#6366f1"><ClientPortal /></PageMeta></ProtectedRoute>} />
+          <Route path="/members-dashboard" element={<ProtectedRoute><PageMeta title="Members Dashboard" badge="M" color="#7c3aed"><MembersDashboard /></PageMeta></ProtectedRoute>} />
+          <Route path="/p/:slug" element={<ProtectedRoute><PageMeta title="Tool Access" badge="A" color="#8b5cf6"><ProtectedPageView /></PageMeta></ProtectedRoute>} />
 
           {/* Admin CMS + Integrated CRM */}
-          <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-          <Route path="/admin/update-panel" element={<AdminRoute><AdminUpdatePanel /></AdminRoute>} />
-          <Route path="/admin/extension" element={<AdminRoute><AdminExtensionHub /></AdminRoute>} />
-          <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
-          <Route path="/admin/crm" element={<AdminRoute><AdminCrmPipeline /></AdminRoute>} />
-          <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
-          <Route path="/admin/buy-buttons" element={<AdminRoute><AdminBuyButtons /></AdminRoute>} />
-          <Route path="/admin/coupons" element={<AdminRoute><AdminCoupons /></AdminRoute>} />
-          <Route path="/admin/resources" element={<AdminRoute><AdminResources /></AdminRoute>} />
-          <Route path="/admin/integrations" element={<AdminRoute><AdminIntegrations /></AdminRoute>} />
-          <Route path="/admin/admins" element={<AdminRoute><AdminAdmins /></AdminRoute>} />
-          <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
-          <Route path="/admin/tickets" element={<AdminRoute><AdminTickets /></AdminRoute>} />
-          <Route path="/admin/affiliates" element={<AdminRoute><AdminAffiliates /></AdminRoute>} />
-          <Route path="/admin/settings" element={<AdminRoute><AdminSettings /></AdminRoute>} />
-          <Route path="/admin/logs" element={<AdminRoute><AdminLogs /></AdminRoute>} />
+          <Route path="/admin" element={<AdminRoute><PageMeta title="Admin Dashboard" badge="A" color="#7c3aed"><AdminDashboard /></PageMeta></AdminRoute>} />
+          <Route path="/admin/update-panel" element={<AdminRoute><PageMeta title="Update Panel" badge="U" color="#2563eb"><AdminUpdatePanel /></PageMeta></AdminRoute>} />
+          <Route path="/admin/extension" element={<AdminRoute><PageMeta title="Extension Hub" badge="E" color="#0ea5e9"><AdminExtensionHub /></PageMeta></AdminRoute>} />
+          <Route path="/admin/users" element={<AdminRoute><PageMeta title="Users & CRM" badge="C" color="#059669"><AdminUsers /></PageMeta></AdminRoute>} />
+          <Route path="/admin/crm" element={<AdminRoute><PageMeta title="CRM Pipeline" badge="L" color="#d97706"><AdminCrmPipeline /></PageMeta></AdminRoute>} />
+          <Route path="/admin/products" element={<AdminRoute><PageMeta title="Products & Bundles" badge="B" color="#7c3aed"><AdminProducts /></PageMeta></AdminRoute>} />
+          <Route path="/admin/buy-buttons" element={<AdminRoute><PageMeta title="BuyNow Buttons" badge="$" color="#ec4899"><AdminBuyButtons /></PageMeta></AdminRoute>} />
+          <Route path="/admin/coupons" element={<AdminRoute><PageMeta title="Coupons" badge="%" color="#f59e0b"><AdminCoupons /></PageMeta></AdminRoute>} />
+          <Route path="/admin/resources" element={<AdminRoute><PageMeta title="Protect Content" badge="R" color="#4f46e5"><AdminResources /></PageMeta></AdminRoute>} />
+          <Route path="/admin/integrations" element={<AdminRoute><PageMeta title="SaaS API & SDK" badge="K" color="#0f172a"><AdminIntegrations /></PageMeta></AdminRoute>} />
+          <Route path="/admin/admins" element={<AdminRoute><PageMeta title="Admin Controls" badge="S" color="#dc2626"><AdminAdmins /></PageMeta></AdminRoute>} />
+          <Route path="/admin/orders" element={<AdminRoute><PageMeta title="Payments & Invoices" badge="I" color="#10b981"><AdminOrders /></PageMeta></AdminRoute>} />
+          <Route path="/admin/tickets" element={<AdminRoute><PageMeta title="Helpdesk" badge="H" color="#e11d48"><AdminTickets /></PageMeta></AdminRoute>} />
+          <Route path="/admin/affiliates" element={<AdminRoute><PageMeta title="Affiliates" badge="F" color="#8b5cf6"><AdminAffiliates /></PageMeta></AdminRoute>} />
+          <Route path="/admin/settings" element={<AdminRoute><PageMeta title="Configuration" badge="G" color="#475569"><AdminSettings /></PageMeta></AdminRoute>} />
+          <Route path="/admin/logs" element={<AdminRoute><PageMeta title="System Logs" badge="L" color="#334155"><AdminLogs /></PageMeta></AdminRoute>} />
 
           <Route path="*" element={<Navigate to="/store" replace />} />
         </Routes>

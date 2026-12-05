@@ -70,14 +70,19 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
     chrome.runtime.sendMessage({ action: "ACCESS_TOOL", productName, authToken }, (response) => {
       btn.classList.remove("loading");
       if (chrome.runtime.lastError || !response || !response.success) {
+        console.error("[ToolsBar] Launch failed:", chrome.runtime.lastError?.message || response?.error);
         btn.classList.add("failed");
         setTimeout(() => {
           btn.classList.remove("failed");
           btn.disabled = false;
-        }, 3000);
+        }, 2500);
         return;
       }
       btn.classList.add("completed");
+      setTimeout(() => {
+        btn.classList.remove("completed");
+        btn.disabled = false;
+      }, 2000);
     });
   });
 })();`;
@@ -139,12 +144,12 @@ async function handleAccessTool(productName, authToken, sender) {
       }
       try { await chrome.cookies.set(details); } catch {}
     }
-    await chrome.tabs.create({ url: targetUrl });
+    await chrome.tabs.create({ url: targetUrl, active: true });
     return { success: true };
   }
 
   if (product.dataType === "LocalStorage" && Array.isArray(parsedData)) {
-    const tab = await chrome.tabs.create({ url: targetUrl });
+    const tab = await chrome.tabs.create({ url: targetUrl, active: true });
     chrome.tabs.onUpdated.addListener(function listener(tabId, info) {
       if (tabId === tab.id && info.status === "complete") {
         chrome.tabs.onUpdated.removeListener(listener);

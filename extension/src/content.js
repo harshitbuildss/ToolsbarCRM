@@ -55,14 +55,19 @@
       (response) => {
         btn.classList.remove("loading");
         if (chrome.runtime.lastError || !response || !response.success) {
+          console.error("[ToolsBar] Launch failed:", chrome.runtime.lastError?.message || response?.error);
           btn.classList.add("failed");
           setTimeout(() => {
             btn.classList.remove("failed");
             btn.disabled = false;
-          }, 3000);
+          }, 2500);
           return;
         }
         btn.classList.add("completed");
+        setTimeout(() => {
+          btn.classList.remove("completed");
+          btn.disabled = false;
+        }, 2000);
       }
     );
   });

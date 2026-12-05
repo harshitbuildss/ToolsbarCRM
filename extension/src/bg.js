@@ -84,12 +84,12 @@ async function handleAccessTool(productName, authToken, sender) {
         console.warn("[ToolsBar] Failed to set cookie:", cookie.name, err);
       }
     }
-    await chrome.tabs.create({ url: targetUrl });
+    await chrome.tabs.create({ url: targetUrl, active: true });
     return { success: true };
   }
 
   if (product.dataType === "LocalStorage" && Array.isArray(parsedData)) {
-    const tab = await chrome.tabs.create({ url: targetUrl });
+    const tab = await chrome.tabs.create({ url: targetUrl, active: true });
     chrome.tabs.onUpdated.addListener(function listener(tabId, info) {
       if (tabId === tab.id && info.status === "complete") {
         chrome.tabs.onUpdated.removeListener(listener);
