@@ -11,13 +11,21 @@ const AuthContext = createContext(null);
 function ClerkAuthSync({ children }) {
   const { isLoaded, isSignedIn, getToken, signOut } = useClerkAuth();
   const { user: clerkUser } = useClerkUser();
-  const [dbUser, setDbUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [dbUser, setDbUser] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('toolsbar_db_user');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => !sessionStorage.getItem('toolsbar_db_user'));
   const [dbError, setDbError] = useState(null);
 
   const syncWithBackend = useCallback(async () => {
     if (!isLoaded) return;
     if (!isSignedIn) {
+      sessionStorage.removeItem('toolsbar_db_user');
       setDbUser(null);
       setLoading(false);
       return;
@@ -26,6 +34,7 @@ function ClerkAuthSync({ children }) {
       setTokenGetter(() => getToken());
       const res = await api.get('/auth/me');
       setDbUser(res.data.user);
+      sessionStorage.setItem('toolsbar_db_user', JSON.stringify(res.data.user));
       setDbError(null);
     } catch (err) {
       setDbError(err.response?.data?.error || 'Backend unavailable');

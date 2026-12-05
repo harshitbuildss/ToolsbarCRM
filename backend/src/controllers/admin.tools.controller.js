@@ -1,5 +1,6 @@
 import ToolSession from '../models/ToolSession.js';
 import Product from '../models/Product.js';
+import ProtectedResource from '../models/ProtectedResource.js';
 import Subscription from '../models/Subscription.js';
 import { encryptPayload, decryptPayload } from '../utils/crypto.js';
 import { logActivity } from '../utils/logger.js';
@@ -135,44 +136,96 @@ async function getUnlockedProductIdsForUser(user) {
 
 export const getMemberTools = async (req, res) => {
   try {
-    const allowedProductIds = await getUnlockedProductIdsForUser(req.user);
-    const allTools = await ToolSession.find({ isActive: true })
-      .populate('linkedProducts', 'title')
-      .sort({ category: 1, productName: 1 });
+    const now = new Date();
+    const isAdminUser = ['SUPER_ADMIN', 'ADMIN'].includes(req.user.role);
 
-    const tools = allTools.map(t => {
-      const unlocked =
-        allowedProductIds === null ||
-        (t.linkedProducts || []).length === 0 ||
-        t.linkedProducts.some(lp => allowedProductIds.has(String(lp._id)));
+    const [activeSubs, allResources, allToolSessions, allProducts] = await Promise.all([
+      Subscription.find({
+        user: req.user._id,
+        status: 'ACTIVE',
+        currentPeriodEnd: { $gte: now }
+      }).populate('product', 'isBundle bundledProducts protectedResources title').lean(),
+      ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 }).lean(),
+      ToolSession.find({ isActive: true }).select('-sessionData').populate('linkedProducts', 'title').sort({ productName: 1 }).lean(),
+      Product.find({ isActive: true }).select('title protectedResources isBundle bundledProducts').lean()
+    ]);
 
+    // Expand active product IDs (including bundled products) & unlocked resource IDs
+    const activeProductIds = new Set();
+    const unlockedResourceIds = new Set();
+
+    for (const sub of activeSubs) {
+      if (!sub.product) continue;
+      activeProductIds.add(String(sub.product._id));
+      (sub.product.protectedResources || []).forEach(rid => unlockedResourceIds.add(String(rid)));
+      if (sub.product.isBundle && sub.product.bundledProducts?.length) {
+        sub.product.bundledProducts.forEach(bp => activeProductIds.add(String(bp)));
+      }
+    }
+
+    // Add resources from bundled products
+    for (const prod of allProducts) {
+      if (activeProductIds.has(String(prod._id))) {
+        (prod.protectedResources || []).forEach(rid => unlockedResourceIds.add(String(rid)));
+      }
+    }
+
+    // Map CRM Protected Pages / Resources into tool cards
+    const crmTools = allResources.map(r => {
+      const unlocked = isAdminUser || Boolean(r.isFreeAccess) || unlockedResourceIds.has(String(r._id));
       return {
-        _id: t._id,
-        productName: t.productName,
-        displayName: t.displayName || t.productName,
-        category: t.category,
-        redirectUrl: t.redirectUrl,
-        dataType: t.dataType,
+        _id: `res_${r._id}`,
+        resourceId: r._id,
+        productName: r.slug || r.title,
+        displayName: r.title,
+        description: r.description || '',
+        category: r.category || 'General',
+        resourceType: r.resourceType,
+        slug: r.slug || '',
+        accessUrl: r.resourceType === 'PAGE' && r.slug ? `/p/${r.slug}` : `/portal`,
+        source: 'CRM_PAGE',
         unlocked,
-        updatedAt: t.updatedAt
+        updatedAt: r.updatedAt
       };
     });
 
-    const activeSubsCount = await Subscription.countDocuments({
-      user: req.user._id,
-      status: 'ACTIVE',
-      currentPeriodEnd: { $gte: new Date() }
-    });
+    // Map Update Panel Tool Sessions (avoiding duplicate if same slug/title already in crmTools)
+    const existingKeys = new Set(crmTools.map(t => t.productName.toLowerCase()));
+    const sessionTools = allToolSessions
+      .filter(t => !existingKeys.has(t.productName.toLowerCase()))
+      .map(t => {
+        const unlocked =
+          isAdminUser ||
+          (t.linkedProducts || []).length === 0 ||
+          t.linkedProducts.some(lp => activeProductIds.has(String(lp._id)));
+
+        return {
+          _id: `ses_${t._id}`,
+          productName: t.productName,
+          displayName: t.displayName || t.productName,
+          description: '',
+          category: t.category || 'SEO',
+          resourceType: t.dataType,
+          slug: '',
+          accessUrl: '',
+          source: 'TOOL_SESSION',
+          unlocked,
+          updatedAt: t.updatedAt
+        };
+      });
+
+    const tools = [...crmTools, ...sessionTools];
 
     res.json({
       tools,
       stats: {
-        activeSubscriptions: activeSubsCount,
+        activeSubscriptions: activeSubs.length,
         unlockedTools: tools.filter(t => t.unlocked).length,
         totalTools: tools.length
       }
     });
   } catch (err) {
+    console.error('getMemberTools error:', err);
     res.status(500).json({ error: 'Failed to load member tools.' });
   }
 };

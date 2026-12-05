@@ -54,7 +54,8 @@ export default function MembersDashboard() {
     load();
   }, []);
 
-  const categories = ['ALL', 'AI', 'SEO', 'Design', 'Video', 'Writing', 'Other'];
+  const dynamicCategories = Array.from(new Set(tools.map(t => t.category).filter(Boolean)));
+  const categories = ['ALL', ...Array.from(new Set(['AI', 'SEO', 'Design', 'Video', ...dynamicCategories]))];
   const filtered = tools.filter(t => {
     if (category !== 'ALL' && t.category !== category) return false;
     if (search && !t.displayName.toLowerCase().includes(search.toLowerCase()) && !t.productName.toLowerCase().includes(search.toLowerCase())) return false;
@@ -176,36 +177,48 @@ export default function MembersDashboard() {
             </div>
           </div>
 
-          {/* Your Tools Grid */}
+          {/* Your Tools Grid (Medium-Small Cards) */}
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: '#a1a1aa' }}>Loading tools...</div>
           ) : (
-            <div className="grid-cards-3">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: '14px' }}>
               {filtered.map(t => (
-                <div key={t._id} style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+                <div key={t._id} style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                      <span className="pill pill-purple">{t.category}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '6px' }}>
+                      <span className="pill pill-purple" style={{ fontSize: '10px' }}>{t.category}</span>
                       {t.unlocked ? (
-                        <span className="pill pill-green"><CheckCircle2 size={11} /> UNLOCKED</span>
+                        <span className="pill pill-green" style={{ fontSize: '10px' }}><CheckCircle2 size={10} /> UNLOCKED</span>
                       ) : (
-                        <span className="pill pill-rose"><Lock size={11} /> LOCKED</span>
+                        <span className="pill pill-rose" style={{ fontSize: '10px' }}><Lock size={10} /> LOCKED</span>
                       )}
                     </div>
-                    <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>{t.displayName}</h3>
-                    <div style={{ fontSize: '12px', color: '#71717a', fontFamily: 'monospace' }}>{t.productName}</div>
+                    <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#fff', marginBottom: '2px', lineHeight: 1.3 }}>{t.displayName}</h3>
+                    <div style={{ fontSize: '11.5px', color: '#71717a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {t.slug ? `/p/${t.slug}` : t.productName}
+                    </div>
                   </div>
 
                   {t.unlocked ? (
-                    <button
-                      className="btn btn-primary btn-sm access_btn"
-                      data-productname={t.productName}
-                      data-db="gbs"
-                      data-token={authToken}
-                      style={{ width: '100%' }}
-                    >
-                      <ExternalLink size={14} /> ACCESS NOW
-                    </button>
+                    t.source === 'CRM_PAGE' && t.accessUrl ? (
+                      <Link
+                        to={t.accessUrl}
+                        className="btn btn-primary btn-sm"
+                        style={{ width: '100%' }}
+                      >
+                        <ExternalLink size={13} /> ACCESS NOW
+                      </Link>
+                    ) : (
+                      <button
+                        className="btn btn-primary btn-sm access_btn"
+                        data-productname={t.productName}
+                        data-db="gbs"
+                        data-token={authToken}
+                        style={{ width: '100%' }}
+                      >
+                        <ExternalLink size={13} /> ACCESS NOW
+                      </button>
+                    )
                   ) : (
                     <Link to="/store" className="btn btn-outline btn-sm" style={{ width: '100%', background: '#18181f', borderColor: '#27272a', color: '#e4e4e7' }}>
                       Upgrade to Unlock

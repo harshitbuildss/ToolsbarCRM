@@ -1,50 +1,58 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
-import { LoginPage, RegisterPage } from './pages/AuthPages';
-import Storefront from './pages/Storefront';
-import ClientPortal from './pages/ClientPortal';
-import BuyButtonPage from './pages/BuyButtonPage';
-import ProtectedPageView from './pages/ProtectedPageView';
-import MembersDashboard from './pages/MembersDashboard';
+const LoginPage = lazy(() => import('./pages/AuthPages').then(m => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/AuthPages').then(m => ({ default: m.RegisterPage })));
+const Storefront = lazy(() => import('./pages/Storefront'));
+const ClientPortal = lazy(() => import('./pages/ClientPortal'));
+const BuyButtonPage = lazy(() => import('./pages/BuyButtonPage'));
+const ProtectedPageView = lazy(() => import('./pages/ProtectedPageView'));
+const MembersDashboard = lazy(() => import('./pages/MembersDashboard'));
 
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminUsers from './pages/admin/AdminUsers';
-import AdminCrmPipeline from './pages/admin/AdminCrmPipeline';
-import AdminProducts from './pages/admin/AdminProducts';
-import AdminCoupons from './pages/admin/AdminCoupons';
-import AdminResources from './pages/admin/AdminResources';
-import AdminOrders from './pages/admin/AdminOrders';
-import AdminTickets from './pages/admin/AdminTickets';
-import AdminAffiliates from './pages/admin/AdminAffiliates';
-import AdminSettings from './pages/admin/AdminSettings';
-import AdminLogs from './pages/admin/AdminLogs';
-import AdminBuyButtons from './pages/admin/AdminBuyButtons';
-import AdminIntegrations from './pages/admin/AdminIntegrations';
-import AdminAdmins from './pages/admin/AdminAdmins';
-import AdminUpdatePanel from './pages/admin/AdminUpdatePanel';
-import AdminExtensionHub from './pages/admin/AdminExtensionHub';
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminCrmPipeline = lazy(() => import('./pages/admin/AdminCrmPipeline'));
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
+const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons'));
+const AdminResources = lazy(() => import('./pages/admin/AdminResources'));
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
+const AdminTickets = lazy(() => import('./pages/admin/AdminTickets'));
+const AdminAffiliates = lazy(() => import('./pages/admin/AdminAffiliates'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminLogs = lazy(() => import('./pages/admin/AdminLogs'));
+const AdminBuyButtons = lazy(() => import('./pages/admin/AdminBuyButtons'));
+const AdminIntegrations = lazy(() => import('./pages/admin/AdminIntegrations'));
+const AdminAdmins = lazy(() => import('./pages/admin/AdminAdmins'));
+const AdminUpdatePanel = lazy(() => import('./pages/admin/AdminUpdatePanel'));
+const AdminExtensionHub = lazy(() => import('./pages/admin/AdminExtensionHub'));
+
+const PageLoader = () => (
+  <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '14px' }}>
+    Loading...
+  </div>
+);
 
 const ProtectedRoute = ({ children }) => {
   const { isSignedIn, loading } = useAuth();
-  if (loading) return <div style={{ padding: '60px', textAlign: 'center', color: '#6b7280' }}>Authenticating...</div>;
+  if (loading) return <PageLoader />;
   if (!isSignedIn) return <Navigate to="/login" replace />;
   return children;
 };
 
 const AdminRoute = ({ children }) => {
   const { isSignedIn, isAdmin, loading } = useAuth();
-  if (loading) return <div style={{ padding: '60px', textAlign: 'center', color: '#6b7280' }}>Loading CMS...</div>;
+  if (loading) return <PageLoader />;
   if (!isSignedIn) return <Navigate to="/login" replace />;
-  if (!isAdmin) return <Navigate to="/portal" replace />;
+  if (!isAdmin) return <Navigate to="/members-dashboard" replace />;
   return children;
 };
 
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
           {/* Public Storefront, BuyNow Checkout & Clerk Auth */}
           <Route path="/" element={<Navigate to="/store" replace />} />
           <Route path="/store" element={<Storefront />} />
@@ -76,7 +84,8 @@ export default function App() {
           <Route path="/admin/logs" element={<AdminRoute><AdminLogs /></AdminRoute>} />
 
           <Route path="*" element={<Navigate to="/store" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </AuthProvider>
   );
 }
