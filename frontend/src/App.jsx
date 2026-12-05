@@ -7,6 +7,7 @@ import Storefront from './pages/Storefront';
 import ClientPortal from './pages/ClientPortal';
 import BuyButtonPage from './pages/BuyButtonPage';
 import ProtectedPageView from './pages/ProtectedPageView';
+import MembersDashboard from './pages/MembersDashboard';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -22,6 +23,8 @@ import AdminLogs from './pages/admin/AdminLogs';
 import AdminBuyButtons from './pages/admin/AdminBuyButtons';
 import AdminIntegrations from './pages/admin/AdminIntegrations';
 import AdminAdmins from './pages/admin/AdminAdmins';
+import AdminUpdatePanel from './pages/admin/AdminUpdatePanel';
+import AdminExtensionHub from './pages/admin/AdminExtensionHub';
 
 const ProtectedRoute = ({ children }) => {
   const { isSignedIn, loading } = useAuth();
@@ -49,12 +52,15 @@ export default function App() {
           <Route path="/login/*" element={<LoginPage />} />
           <Route path="/register/*" element={<RegisterPage />} />
 
-          {/* Client Member Portal & Gated Product Pages */}
+          {/* Client Member Portal, Members Tool Dashboard & Gated Product Pages */}
           <Route path="/portal" element={<ProtectedRoute><ClientPortal /></ProtectedRoute>} />
+          <Route path="/members-dashboard" element={<ProtectedRoute><MembersDashboard /></ProtectedRoute>} />
           <Route path="/p/:slug" element={<ProtectedRoute><ProtectedPageView /></ProtectedRoute>} />
 
           {/* Admin CMS + Integrated CRM */}
           <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+          <Route path="/admin/update-panel" element={<AdminRoute><AdminUpdatePanel /></AdminRoute>} />
+          <Route path="/admin/extension" element={<AdminRoute><AdminExtensionHub /></AdminRoute>} />
           <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
           <Route path="/admin/crm" element={<AdminRoute><AdminCrmPipeline /></AdminRoute>} />
           <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />

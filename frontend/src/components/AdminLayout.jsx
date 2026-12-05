@@ -48,6 +48,9 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
     { label: 'Orders & Invoices', path: '/admin/orders', icon: CreditCard },
     { label: 'Coupons & Discounts', path: '/admin/coupons', icon: Tag },
     { label: 'Protect Content & Pages', path: '/admin/resources', icon: FolderLock },
+    { label: 'Cookies Update Panel', path: '/admin/update-panel', icon: Sparkles },
+    { label: 'Chrome Extension Hub', path: '/admin/extension', icon: Rocket },
+    { label: 'Members Tool Dashboard', path: '/members-dashboard', icon: Store },
     { label: 'SaaS API & Integrations', path: '/admin/integrations', icon: Code2 },
     ...(isSuperAdmin ? [{ label: 'SuperAdmin Controls', path: '/admin/admins', icon: ShieldAlert }] : []),
     { label: 'Affiliate Program', path: '/admin/affiliates', icon: Share2 },
@@ -164,6 +167,23 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
           <Link to="/admin/resources" className={`nav-item ${isActive('/admin/resources') ? 'active' : ''}`}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <FolderLock size={16} /> Protect Content
+            </span>
+          </Link>
+
+          {/* Extension, Update Panel & Members Dashboard */}
+          <Link to="/admin/update-panel" className={`nav-item ${isActive('/admin/update-panel') ? 'active' : ''}`}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Sparkles size={16} /> Update Panel
+            </span>
+          </Link>
+          <Link to="/admin/extension" className={`nav-item ${isActive('/admin/extension') ? 'active' : ''}`}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Rocket size={16} /> Extension Hub
+            </span>
+          </Link>
+          <Link to="/members-dashboard" className={`nav-item ${isActive('/members-dashboard') ? 'active' : ''}`}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Store size={16} /> Members Dashboard
             </span>
           </Link>
 

@@ -1,0 +1,91 @@
+// ToolsBar Background Service Worker (Manifest V3)
+const CRM_EXTENSION_API = "https://toolsbarcrm.vercel.app/api/client/extension";
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "ACCESS_TOOL") {
+    handleAccessTool(message.productName, message.authToken)
+      .then((result) => sendResponse(result))
+      .catch((err) => {
+        console.error("[ToolsBar] Access error:", err);
+        sendResponse({ success: false, error: err.message });
+      });
+    return true;
+  }
+});
+
+async function handleAccessTool(productName, authToken) {
+  const headers = {};
+  if (authToken) {
+    headers["Authorization"] = `Bearer ${authToken}`;
+  }
+
+  const res = await fetch(
+    `${CRM_EXTENSION_API}/session/${encodeURIComponent(productName)}`,
+    { headers }
+  );
+
+  if (!res.ok) {
+    throw new Error(`Access denied or "${productName}" not found (${res.status})`);
+  }
+
+  const product = await res.json();
+  if (!product || !product.redirectUrl) {
+    throw new Error("Invalid product configuration");
+  }
+
+  let parsedData = [];
+  try {
+    parsedData = typeof product.data === "string" ? JSON.parse(product.data) : product.data;
+  } catch {
+    throw new Error("Invalid JSON session data");
+  }
+
+  const targetUrl = product.redirectUrl;
+
+  if (product.dataType === "Cookies" && Array.isArray(parsedData)) {
+    for (const cookie of parsedData) {
+      if (!cookie.name || cookie.value === undefined) continue;
+      const cookieDetails = {
+        url: targetUrl,
+        name: cookie.name,
+        value: String(cookie.value),
+        path: cookie.path || "/",
+        secure: cookie.secure !== undefined ? Boolean(cookie.secure) : targetUrl.startsWith("https"),
+        httpOnly: Boolean(cookie.httpOnly)
+      };
+      if (cookie.domain) cookieDetails.domain = cookie.domain;
+      if (cookie.expirationDate) cookieDetails.expirationDate = cookie.expirationDate;
+      try {
+        await chrome.cookies.set(cookieDetails);
+      } catch (err) {
+        console.warn("[ToolsBar] Failed to set cookie:", cookie.name, err);
+      }
+    }
+    await chrome.tabs.create({ url: targetUrl });
+    return { success: true };
+  }
+
+  if (product.dataType === "LocalStorage" && Array.isArray(parsedData)) {
+    const tab = await chrome.tabs.create({ url: targetUrl });
+    chrome.tabs.onUpdated.addListener(function listener(tabId, info) {
+      if (tabId === tab.id && info.status === "complete") {
+        chrome.tabs.onUpdated.removeListener(listener);
+        chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: (items) => {
+            for (const item of items) {
+              if (item.key !== undefined && item.value !== undefined) {
+                localStorage.setItem(item.key, String(item.value));
+              }
+            }
+          },
+          args: [parsedData]
+        });
+      }
+    });
+    return { success: true };
+  }
+
+  await chrome.tabs.create({ url: targetUrl });
+  return { success: true };
+}

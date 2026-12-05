@@ -1,0 +1,249 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { UserButton, useAuth as useClerkAuth } from '@clerk/react';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import {
+  Search, Sparkles, ShieldCheck, ExternalLink, Lock,
+  CheckCircle2, Menu, X, LayoutGrid, KeyRound, CreditCard, LogOut
+} from 'lucide-react';
+
+export default function MembersDashboard() {
+  const { user, isAdmin, isClerkEnabled, logout } = useAuth();
+  const clerkAuth = isClerkEnabled ? useClerkAuth() : null;
+
+  const [tools, setTools] = useState([]);
+  const [stats, setStats] = useState({ activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 });
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('ALL');
+  const [extActive, setExtActive] = useState(false);
+  const [authToken, setAuthToken] = useState('');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkExt = setInterval(() => {
+      const active =
+        document.body.getAttribute('toolsbar') === 'active' ||
+        document.body.getAttribute('hubskit') === 'active';
+      if (active) {
+        setExtActive(true);
+        clearInterval(checkExt);
+      }
+    }, 200);
+    return () => clearInterval(checkExt);
+  }, []);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        if (clerkAuth?.getToken) {
+          const t = await clerkAuth.getToken();
+          if (t) setAuthToken(t);
+        } else {
+          setAuthToken(localStorage.getItem('toolsbar_token') || '');
+        }
+        const res = await api.get('/client/member-tools');
+        setTools(res.data.tools || []);
+        if (res.data.stats) setStats(res.data.stats);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const categories = ['ALL', 'AI', 'SEO', 'Design', 'Video', 'Writing', 'Other'];
+  const filtered = tools.filter(t => {
+    if (category !== 'ALL' && t.category !== category) return false;
+    if (search && !t.displayName.toLowerCase().includes(search.toLowerCase()) && !t.productName.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#070709', color: '#f4f4f5', display: 'flex' }}>
+      {/* Dark SaaS Sidebar */}
+      <aside className="dark-sidebar" style={{ background: '#0c0c0f', borderRight: '1px solid #1f1f26' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '22px', padding: '0 4px' }}>
+          <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>T</div>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '15px', color: '#fff' }}>ToolsBar</div>
+            <div style={{ fontSize: '11px', color: '#a1a1aa' }}>Members Dashboard</div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Link to="/members-dashboard" className="nav-item active"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><LayoutGrid size={16} /> Tools Hub</span></Link>
+          <Link to="/portal" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><KeyRound size={16} /> Vault & Support</span></Link>
+          <Link to="/store" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><CreditCard size={16} /> Upgrade Plan</span></Link>
+          {isAdmin && (
+            <>
+              <div style={{ height: '1px', background: '#1f1f26', margin: '8px 0' }} />
+              <Link to="/admin" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><ShieldCheck size={16} /> Admin CRM</span></Link>
+              <Link to="/admin/update-panel" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Sparkles size={16} /> Update Panel</span></Link>
+            </>
+          )}
+        </div>
+
+        <div className="sidebar-promo">
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
+            {extActive ? 'Extension Connected' : 'Extension Not Detected'}
+          </div>
+          <div style={{ fontSize: '11px', color: '#a1a1aa' }}>
+            {extActive ? '1-click tool access is ready.' : 'Load unpacked ToolsBar extension in Chrome.'}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <header style={{ height: '62px', borderBottom: '1px solid #1f1f26', padding: '0 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#09090c' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button className="mobile-menu-btn" style={{ background: '#18181f', borderColor: '#27272a', color: '#fff' }} onClick={() => setMobileOpen(true)}>
+              <Menu size={18} />
+            </button>
+            <div style={{ fontWeight: 700, fontSize: '15px' }}>ToolsBar Member Workspace</div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {isAdmin && <Link to="/admin/update-panel" className="btn btn-primary btn-sm hide-mobile">Update Panel</Link>}
+            {isClerkEnabled ? <UserButton /> : (
+              <button onClick={logout} className="btn btn-outline btn-sm"><LogOut size={14} /></button>
+            )}
+          </div>
+        </header>
+
+        <main style={{ padding: '24px', maxWidth: '1320px', width: '100%', margin: '0 auto' }}>
+          {/* Extension Notice if missing */}
+          {!extActive && (
+            <div style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '12px', padding: '14px 18px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ fontSize: '13px', color: '#fcd34d' }}>
+                <strong>ToolsBar Chrome Extension not detected.</strong> Enable Developer Mode in <code>chrome://extensions</code> and Load Unpacked <code>toolsbar-cms/extension</code> for 1-click session launch.
+              </div>
+              {isAdmin && <Link to="/admin/extension" className="btn btn-sm btn-primary">Extension Setup</Link>}
+            </div>
+          )}
+
+          {/* Stat Cards */}
+          <div className="grid-cards-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', marginBottom: '24px' }}>
+            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Active Subscriptions</div>
+              <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '4px' }}>{stats.activeSubscriptions}</div>
+            </div>
+            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Unlocked Tools</div>
+              <div style={{ fontSize: '26px', fontWeight: 800, color: '#34d399', marginTop: '4px' }}>{stats.unlockedTools} / {stats.totalTools}</div>
+            </div>
+            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Extension Status</div>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: extActive ? '#34d399' : '#fbbf24', marginTop: '10px' }}>
+                {extActive ? '● Connected' : '○ Not Detected'}
+              </div>
+            </div>
+            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Account Health</div>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: '#818cf8', marginTop: '10px' }}>{user?.status || 'ACTIVE'}</div>
+            </div>
+          </div>
+
+          {/* Search & Category Filter */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {categories.map(c => (
+                <button
+                  key={c}
+                  onClick={() => setCategory(c)}
+                  className="btn btn-sm"
+                  style={{
+                    background: category === c ? '#6366f1' : '#141419',
+                    color: '#fff',
+                    borderColor: '#27272a'
+                  }}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <div style={{ position: 'relative', width: '260px', maxWidth: '100%' }}>
+              <Search size={14} color="#71717a" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+              <input
+                placeholder="Search tools..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: '10px', background: '#141419', border: '1px solid #27272a', color: '#fff', outline: 'none' }}
+              />
+            </div>
+          </div>
+
+          {/* Your Tools Grid */}
+          {loading ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: '#a1a1aa' }}>Loading tools...</div>
+          ) : (
+            <div className="grid-cards-3">
+              {filtered.map(t => (
+                <div key={t._id} style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <span className="pill pill-purple">{t.category}</span>
+                      {t.unlocked ? (
+                        <span className="pill pill-green"><CheckCircle2 size={11} /> UNLOCKED</span>
+                      ) : (
+                        <span className="pill pill-rose"><Lock size={11} /> LOCKED</span>
+                      )}
+                    </div>
+                    <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>{t.displayName}</h3>
+                    <div style={{ fontSize: '12px', color: '#71717a', fontFamily: 'monospace' }}>{t.productName}</div>
+                  </div>
+
+                  {t.unlocked ? (
+                    <button
+                      className="btn btn-primary btn-sm access_btn"
+                      data-productname={t.productName}
+                      data-db="gbs"
+                      data-token={authToken}
+                      style={{ width: '100%' }}
+                    >
+                      <ExternalLink size={14} /> ACCESS NOW
+                    </button>
+                  ) : (
+                    <Link to="/store" className="btn btn-outline btn-sm" style={{ width: '100%', background: '#18181f', borderColor: '#27272a', color: '#e4e4e7' }}>
+                      Upgrade to Unlock
+                    </Link>
+                  )}
+                </div>
+              ))}
+              {filtered.length === 0 && (
+                <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: '#71717a', background: '#111116', borderRadius: '14px', border: '1px solid #1f1f26' }}>
+                  No tools configured yet. Admins can add tools in the Cookies Update Panel.
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="mobile-drawer-backdrop" onClick={() => setMobileOpen(false)}>
+          <div className="mobile-drawer-panel" onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <strong style={{ color: '#fff' }}>ToolsBar</strong>
+              <button onClick={() => setMobileOpen(false)} style={{ background: 'transparent', border: 'none', color: '#a1a1aa' }}><X size={20} /></button>
+            </div>
+            <Link to="/members-dashboard" className="nav-item active" onClick={() => setMobileOpen(false)}>Tools Hub</Link>
+            <Link to="/portal" className="nav-item" onClick={() => setMobileOpen(false)}>Vault & Support</Link>
+            <Link to="/store" className="nav-item" onClick={() => setMobileOpen(false)}>Upgrade Plan</Link>
+            {isAdmin && (
+              <>
+                <Link to="/admin" className="nav-item" onClick={() => setMobileOpen(false)}>Admin CRM</Link>
+                <Link to="/admin/update-panel" className="nav-item" onClick={() => setMobileOpen(false)}>Cookies Update Panel</Link>
+                <Link to="/admin/extension" className="nav-item" onClick={() => setMobileOpen(false)}>Chrome Extension</Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

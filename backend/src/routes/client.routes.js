@@ -12,6 +12,10 @@ import {
   replySupportTicket,
   joinAffiliateProgram
 } from '../controllers/client.controller.js';
+import {
+  getMemberTools,
+  getExtensionSessionByProductName
+} from '../controllers/admin.tools.controller.js';
 
 const router = Router();
 
@@ -26,6 +30,8 @@ router.post('/checkout', checkoutProduct);
 router.get('/portal', getMyPortalData);
 router.get('/resources/:id/access', accessProtectedResource);
 router.get('/pages/:slug', getProtectedPageBySlug);
+router.get('/member-tools', getMemberTools);
+router.get('/extension/session/:productName', getExtensionSessionByProductName);
 router.post('/tickets', createSupportTicket);
 router.post('/tickets/:id/reply', replySupportTicket);
 router.post('/affiliate/join', joinAffiliateProgram);

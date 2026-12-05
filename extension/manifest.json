@@ -1,0 +1,33 @@
+{
+  "name": "ToolsBar",
+  "description": "ToolsBar — Secure 1-click access to premium SEO, AI & Design tools connected to Toolsbar CRM.",
+  "version": "2.0.0",
+  "manifest_version": 3,
+  "action": {
+    "default_title": "ToolsBar Extension"
+  },
+  "background": {
+    "service_worker": "./src/bg.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*/*"],
+      "js": ["./src/content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "permissions": [
+    "tabs",
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "cookies",
+    "scripting",
+    "browsingData",
+    "notifications",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

@@ -53,6 +53,12 @@ import {
   createApiKey,
   revokeApiKey
 } from '../controllers/admin.saas.controller.js';
+import {
+  getAdminToolSessions,
+  createToolSession,
+  updateToolSession,
+  deleteToolSession
+} from '../controllers/admin.tools.controller.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -118,6 +124,12 @@ router.delete('/buy-buttons/:id', deleteBuyButton);
 router.get('/api-keys', getApiKeys);
 router.post('/api-keys', createApiKey);
 router.delete('/api-keys/:id', revokeApiKey);
+
+// Cookies & Tool Sessions Update Panel (SuperAdmin & Admin)
+router.get('/tool-sessions', getAdminToolSessions);
+router.post('/tool-sessions', createToolSession);
+router.put('/tool-sessions/:id', updateToolSession);
+router.delete('/tool-sessions/:id', deleteToolSession);
 
 // Super Admin Controls
 router.get('/admins', requireSuperAdmin, getAdmins);

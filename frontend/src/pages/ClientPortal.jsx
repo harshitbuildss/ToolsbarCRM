@@ -71,6 +71,9 @@ export default function ClientPortal() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <Link to="/members-dashboard" className="nav-item" style={{ background: 'linear-gradient(90deg, #6366f1, #8b5cf6)', color: '#fff', fontWeight: 600, marginBottom: '6px' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Rocket size={16} /> Tools Dashboard</span>
+          </Link>
           <button className={`nav-item ${tab === 'resources' ? 'active' : ''}`} onClick={() => setTab('resources')}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><FolderLock size={16} /> Unlocked Vault</span>
           </button>
