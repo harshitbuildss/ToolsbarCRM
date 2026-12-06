@@ -45,7 +45,7 @@ export default function BuyButtonPage() {
       if (button.successUrl?.startsWith('http')) {
         window.location.href = button.successUrl;
       } else {
-        navigate(button.successUrl || '/portal');
+        navigate(button.successUrl || '/members-dashboard');
       }
     } catch (err) {
       alert(err.response?.data?.error || 'Checkout failed.');

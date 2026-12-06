@@ -175,8 +175,8 @@ export function AuthProvider({ children }) {
         publishableKey={CLERK_KEY}
         signInUrl="/login"
         signUpUrl="/register"
-        signInFallbackRedirectUrl="/portal"
-        signUpFallbackRedirectUrl="/portal"
+        signInFallbackRedirectUrl="/members-dashboard"
+        signUpFallbackRedirectUrl="/members-dashboard"
         routerPush={(to) => navigate(to)}
         routerReplace={(to) => navigate(to, { replace: true })}
       >

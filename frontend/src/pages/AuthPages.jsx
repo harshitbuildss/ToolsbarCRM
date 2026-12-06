@@ -16,7 +16,7 @@ export function LoginPage() {
     setErr('');
     try {
       const res = await login(email, password);
-      navigate(res.user.role === 'ADMIN' ? '/admin' : '/portal');
+      navigate(['SUPER_ADMIN', 'ADMIN'].includes(res.user.role) ? '/admin' : '/members-dashboard');
     } catch (e2) {
       setErr(e2.response?.data?.error || 'Login failed');
     }
@@ -29,7 +29,7 @@ export function LoginPage() {
       </div>
 
       {isClerkEnabled ? (
-        <SignIn routing="path" path="/login" signUpUrl="/register" fallbackRedirectUrl="/portal" />
+        <SignIn routing="path" path="/login" signUpUrl="/register" fallbackRedirectUrl="/members-dashboard" />
       ) : (
         <div className="saas-card" style={{ width: '100%', maxWidth: '410px', padding: '30px' }}>
           <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Sign In (Preview Mode)</h2>
@@ -71,7 +71,7 @@ export function RegisterPage() {
     setErr('');
     try {
       await register(email, password, name);
-      navigate('/portal');
+      navigate('/members-dashboard');
     } catch (e2) {
       setErr(e2.response?.data?.error || 'Registration failed');
     }
@@ -84,7 +84,7 @@ export function RegisterPage() {
       </div>
 
       {isClerkEnabled ? (
-        <SignUp routing="path" path="/register" signInUrl="/login" fallbackRedirectUrl="/portal" />
+        <SignUp routing="path" path="/register" signInUrl="/login" fallbackRedirectUrl="/members-dashboard" />
       ) : (
         <div className="saas-card" style={{ width: '100%', maxWidth: '410px', padding: '30px' }}>
           <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Create Account</h2>

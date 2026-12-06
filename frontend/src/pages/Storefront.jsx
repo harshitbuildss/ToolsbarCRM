@@ -43,8 +43,8 @@ export default function Storefront() {
         paymentMethod: 'razorpay',
         referralCode: refCode
       });
-      alert('Subscription activated! Redirecting to your Member Portal.');
-      navigate('/portal');
+      alert('Subscription activated! Redirecting to your Members Dashboard.');
+      navigate('/members-dashboard');
     } catch (err) {
       alert(err.response?.data?.error || 'Checkout failed.');
     }
@@ -59,7 +59,7 @@ export default function Storefront() {
         <div style={{ display: 'flex', gap: '10px' }}>
           {user ? (
             <>
-              <Link to="/portal" className="btn btn-outline btn-sm">Member Portal</Link>
+              <Link to="/members-dashboard" className="btn btn-outline btn-sm">Members Dashboard</Link>
               {isAdmin && <Link to="/admin" className="btn btn-dark btn-sm"><ShieldCheck size={14} /> Admin CMS</Link>}
             </>
           ) : (

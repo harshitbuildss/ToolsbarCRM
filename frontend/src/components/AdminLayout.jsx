@@ -57,7 +57,7 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
     { label: 'Helpdesk Tickets', path: '/admin/tickets', icon: Ticket },
     { label: 'Site Configuration', path: '/admin/settings', icon: Settings },
     { label: 'System Audit Logs', path: '/admin/logs', icon: Activity },
-    { label: 'Client Member Portal', path: '/portal', icon: Store }
+    { label: 'Members Dashboard', path: '/members-dashboard', icon: Store }
   ].filter(i => i.label.toLowerCase().includes(cmdQuery.toLowerCase()));
 
   return (
@@ -80,7 +80,7 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
         <Link to="/admin/tickets" className={`rail-btn ${isActive('/admin/tickets') ? 'active' : ''}`} title="Helpdesk">
           <LifeBuoy size={18} />
         </Link>
-        <Link to="/portal" className="rail-btn" title="Switch to Client Portal">
+        <Link to="/members-dashboard" className="rail-btn" title="Switch to Members Dashboard">
           <Store size={18} />
         </Link>
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -250,8 +250,8 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
           <div style={{ fontSize: '11.5px', color: '#9ca3af', marginBottom: '12px', lineHeight: 1.4 }}>
             {isClerkEnabled ? 'Clerk Auth Active' : 'Preview Auth Mode'} • MongoDB
           </div>
-          <Link to="/portal" className="btn btn-primary btn-sm" style={{ width: '100%' }}>
-            <ExternalLink size={13} /> View Client Portal
+          <Link to="/members-dashboard" className="btn btn-primary btn-sm" style={{ width: '100%' }}>
+            <ExternalLink size={13} /> Open Members Dashboard
           </Link>
         </div>
       </aside>
