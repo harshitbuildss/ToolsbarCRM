@@ -170,33 +170,34 @@ export const getMemberTools = async (req, res) => {
       }
     }
 
-    // Map CRM Protected Pages / Resources into tool cards
-    const crmTools = allResources.map(r => {
-      const unlocked = isAdminUser || Boolean(r.isFreeAccess) || unlockedResourceIds.has(String(r._id));
-      return {
-        _id: `res_${r._id}`,
-        resourceId: r._id,
-        productName: r.slug || r.title,
-        displayName: r.title,
-        description: r.description || '',
-        category: r.category || 'General',
-        resourceType: r.resourceType,
-        slug: r.slug || '',
-        accessUrl: r.resourceType === 'PAGE' && r.slug ? `/p/${r.slug}` : `/portal`,
-        source: 'CRM_PAGE',
-        unlocked,
-        updatedAt: r.updatedAt
-      };
-    });
+    // Map CRM Protected Pages / Resources into tool cards (only show granted/unlocked tools)
+    const crmTools = allResources
+      .map(r => {
+        const unlocked = isAdminUser || Boolean(r.isFreeAccess) || unlockedResourceIds.has(String(r._id));
+        return {
+          _id: `res_${r._id}`,
+          resourceId: r._id,
+          productName: r.slug || r.title,
+          displayName: r.title,
+          description: r.description || '',
+          category: r.category || 'General',
+          resourceType: r.resourceType,
+          slug: r.slug || '',
+          accessUrl: r.resourceType === 'PAGE' && r.slug ? `/p/${r.slug}` : `/portal`,
+          source: 'CRM_PAGE',
+          unlocked,
+          updatedAt: r.updatedAt
+        };
+      })
+      .filter(t => t.unlocked);
 
-    // Map Update Panel Tool Sessions (avoiding duplicate if same slug/title already in crmTools)
+    // Map Update Panel Tool Sessions only when explicitly linked to a CRM product and granted
     const existingKeys = new Set(crmTools.map(t => t.productName.toLowerCase()));
     const sessionTools = allToolSessions
-      .filter(t => !existingKeys.has(t.productName.toLowerCase()))
+      .filter(t => (t.linkedProducts || []).length > 0 && !existingKeys.has(t.productName.toLowerCase()))
       .map(t => {
         const unlocked =
           isAdminUser ||
-          (t.linkedProducts || []).length === 0 ||
           t.linkedProducts.some(lp => activeProductIds.has(String(lp._id)));
 
         return {
@@ -212,7 +213,8 @@ export const getMemberTools = async (req, res) => {
           unlocked,
           updatedAt: t.updatedAt
         };
-      });
+      })
+      .filter(t => t.unlocked);
 
     const tools = [...crmTools, ...sessionTools];
 
