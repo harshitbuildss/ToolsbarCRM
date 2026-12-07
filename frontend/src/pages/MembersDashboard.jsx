@@ -12,14 +12,24 @@ export default function MembersDashboard() {
   const { user, isAdmin, isClerkEnabled, logout } = useAuth();
   const clerkAuth = isClerkEnabled ? useClerkAuth() : null;
 
-  const [tools, setTools] = useState([]);
-  const [stats, setStats] = useState({ activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 });
+  const [tools, setTools] = useState(() => {
+    try {
+      const c = sessionStorage.getItem('toolsbar_member_tools_cache');
+      return c ? JSON.parse(c).tools || [] : [];
+    } catch { return []; }
+  });
+  const [stats, setStats] = useState(() => {
+    try {
+      const c = sessionStorage.getItem('toolsbar_member_tools_cache');
+      return c ? JSON.parse(c).stats || { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 } : { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 };
+    } catch { return { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 }; }
+  });
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
   const [extActive, setExtActive] = useState(false);
   const [authToken, setAuthToken] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !sessionStorage.getItem('toolsbar_member_tools_cache'));
 
   useEffect(() => {
     const check = () => {
@@ -56,14 +66,29 @@ export default function MembersDashboard() {
           api.get('/client/member-tools'),
           api.get('/client/sync-version').catch(() => ({ data: { version: '' } }))
         ]);
-        setTools(res.data.tools || []);
-        if (res.data.stats) setStats(res.data.stats);
+        const nextTools = res.data.tools || [];
+        const nextStats = res.data.stats || { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 };
+        setTools(nextTools);
+        setStats(nextStats);
+        try {
+          sessionStorage.setItem('toolsbar_member_tools_cache', JSON.stringify({ tools: nextTools, stats: nextStats }));
+        } catch {}
+        // Prefetch unlocked CRM Product Pages so clicking ACCESS NOW opens instantaneously
+        nextTools.forEach(t => {
+          if (t.unlocked && t.source === 'CRM_PAGE' && t.slug) {
+            api.get(`/client/pages/${t.slug}`)
+              .then(pRes => {
+                try { sessionStorage.setItem(`toolsbar_page_${t.slug}`, JSON.stringify(pRes.data.resource)); } catch {}
+              })
+              .catch(() => {});
+          }
+        });
         if (verRes.data?.version) lastVersion = verRes.data.version;
       } finally {
         if (showSpinner) setLoading(false);
       }
     };
-    fetchTools(true);
+    fetchTools(!sessionStorage.getItem('toolsbar_member_tools_cache'));
 
     const checkSync = async () => {
       if (document.visibilityState !== 'visible') return;

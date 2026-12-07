@@ -5,9 +5,16 @@ import { Lock, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 export default function ProtectedPageView() {
   const { slug } = useParams();
-  const [resource, setResource] = useState(null);
+  const [resource, setResource] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem(`toolsbar_page_${slug}`);
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !sessionStorage.getItem(`toolsbar_page_${slug}`));
 
   const iframeRef = React.useRef(null);
   const [launchError, setLaunchError] = useState('');
@@ -77,8 +84,10 @@ export default function ProtectedPageView() {
         .then(res => {
           setResource(res.data.resource);
           setError('');
+          try { sessionStorage.setItem(`toolsbar_page_${slug}`, JSON.stringify(res.data.resource)); } catch {}
         })
         .catch(err => {
+          try { sessionStorage.removeItem(`toolsbar_page_${slug}`); } catch {}
           const redirect = err.response?.data?.noAccessUrl;
           if (redirect) {
             window.location.href = redirect;
@@ -90,7 +99,7 @@ export default function ProtectedPageView() {
           if (showSpinner) setLoading(false);
         });
     };
-    loadPage(true);
+    loadPage(!resource);
 
     const checkSync = async () => {
       if (document.visibilityState !== 'visible') return;
@@ -124,8 +133,9 @@ export default function ProtectedPageView() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#070709', color: '#a1a1aa' }}>
-        Verifying membership entitlement...
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#07080d' }}>
+        <div style={{ width: '32px', height: '32px', border: '3px solid rgba(255,255,255,0.12)', borderTopColor: '#8b5cf6', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
