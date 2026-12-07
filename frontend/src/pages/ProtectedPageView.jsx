@@ -70,17 +70,56 @@ export default function ProtectedPageView() {
   }, []);
 
   useEffect(() => {
-    api.get(`/client/pages/${slug}`)
-      .then(res => setResource(res.data.resource))
-      .catch(err => {
-        const redirect = err.response?.data?.noAccessUrl;
-        if (redirect) {
-          window.location.href = redirect;
-          return;
+    let lastVersion = '';
+    const loadPage = (showSpinner = false) => {
+      if (showSpinner) setLoading(true);
+      api.get(`/client/pages/${slug}`)
+        .then(res => {
+          setResource(res.data.resource);
+          setError('');
+        })
+        .catch(err => {
+          const redirect = err.response?.data?.noAccessUrl;
+          if (redirect) {
+            window.location.href = redirect;
+            return;
+          }
+          setError(err.response?.data?.error || 'You do not have access to this protected page.');
+        })
+        .finally(() => {
+          if (showSpinner) setLoading(false);
+        });
+    };
+    loadPage(true);
+
+    const checkSync = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await api.get('/client/sync-version');
+        const nextVer = res.data?.version || '';
+        if (nextVer && lastVersion && nextVer !== lastVersion) {
+          lastVersion = nextVer;
+          loadPage(false);
+        } else if (nextVer && !lastVersion) {
+          lastVersion = nextVer;
         }
-        setError(err.response?.data?.error || 'You do not have access to this protected page.');
-      })
-      .finally(() => setLoading(false));
+      } catch {}
+    };
+
+    checkSync();
+    const timer = setInterval(checkSync, 5000);
+    window.addEventListener('focus', checkSync);
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('toolsbar_sync');
+      bc.onmessage = () => loadPage(false);
+    } catch {}
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', checkSync);
+      if (bc) bc.close();
+    };
   }, [slug]);
 
   if (loading) {

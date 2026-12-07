@@ -42,8 +42,9 @@ export default function MembersDashboard() {
   }, []);
 
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
+    let lastVersion = '';
+    const fetchTools = async (showSpinner = false) => {
+      if (showSpinner) setLoading(true);
       try {
         if (clerkAuth?.getToken) {
           const t = await clerkAuth.getToken();
@@ -51,14 +52,46 @@ export default function MembersDashboard() {
         } else {
           setAuthToken(localStorage.getItem('toolsbar_token') || '');
         }
-        const res = await api.get('/client/member-tools');
+        const [res, verRes] = await Promise.all([
+          api.get('/client/member-tools'),
+          api.get('/client/sync-version').catch(() => ({ data: { version: '' } }))
+        ]);
         setTools(res.data.tools || []);
         if (res.data.stats) setStats(res.data.stats);
+        if (verRes.data?.version) lastVersion = verRes.data.version;
       } finally {
-        setLoading(false);
+        if (showSpinner) setLoading(false);
       }
     };
-    load();
+    fetchTools(true);
+
+    const checkSync = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await api.get('/client/sync-version');
+        const nextVer = res.data?.version || '';
+        if (nextVer && lastVersion && nextVer !== lastVersion) {
+          lastVersion = nextVer;
+          fetchTools(false);
+        } else if (nextVer && !lastVersion) {
+          lastVersion = nextVer;
+        }
+      } catch {}
+    };
+
+    const timer = setInterval(checkSync, 5000);
+    window.addEventListener('focus', checkSync);
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('toolsbar_sync');
+      bc.onmessage = () => fetchTools(false);
+    } catch {}
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', checkSync);
+      if (bc) bc.close();
+    };
   }, []);
 
   const dynamicCategories = Array.from(new Set(tools.map(t => t.category).filter(Boolean)));
@@ -207,7 +240,26 @@ export default function MembersDashboard() {
                   </div>
 
                   {t.unlocked ? (
-                    t.source === 'CRM_PAGE' && t.accessUrl ? (
+                    t.source === 'CLOUD_TOOL' ? (
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await api.post(`/cloud/client/launch/${t.slug}`);
+                            const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+                            const url = isLocal
+                              ? (res.data.localLaunchUrl || res.data.launchUrl)
+                              : (res.data.launchUrl || res.data.localLaunchUrl);
+                            if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                          } catch (err) {
+                            alert(err.response?.data?.error || 'Failed to launch cloud tool.');
+                          }
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ width: '100%', background: 'linear-gradient(135deg, #0284c7, #6366f1)' }}
+                      >
+                        <ExternalLink size={13} /> LAUNCH CLOUD
+                      </button>
+                    ) : t.source === 'CRM_PAGE' && t.accessUrl ? (
                       <Link
                         to={t.accessUrl}
                         className="btn btn-primary btn-sm"

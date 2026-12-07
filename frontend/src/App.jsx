@@ -28,6 +28,7 @@ const AdminIntegrations = lazy(() => import('./pages/admin/AdminIntegrations'));
 const AdminAdmins = lazy(() => import('./pages/admin/AdminAdmins'));
 const AdminUpdatePanel = lazy(() => import('./pages/admin/AdminUpdatePanel'));
 const AdminExtensionHub = lazy(() => import('./pages/admin/AdminExtensionHub'));
+const AdminCloudPanel = lazy(() => import('./pages/admin/AdminCloudPanel'));
 
 const PageLoader = () => (
   <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: '14px' }}>
@@ -71,6 +72,7 @@ export default function App() {
           {/* Admin CMS + Integrated CRM */}
           <Route path="/admin" element={<AdminRoute><PageMeta title="Admin Dashboard" badge="A" color="#7c3aed"><AdminDashboard /></PageMeta></AdminRoute>} />
           <Route path="/admin/update-panel" element={<AdminRoute><PageMeta title="Update Panel" badge="U" color="#2563eb"><AdminUpdatePanel /></PageMeta></AdminRoute>} />
+          <Route path="/admin/cloud-panel" element={<AdminRoute><PageMeta title="Cloud Panel" badge="C" color="#0284c7"><AdminCloudPanel /></PageMeta></AdminRoute>} />
           <Route path="/admin/extension" element={<AdminRoute><PageMeta title="Extension Hub" badge="E" color="#0ea5e9"><AdminExtensionHub /></PageMeta></AdminRoute>} />
           <Route path="/admin/users" element={<AdminRoute><PageMeta title="Users & CRM" badge="C" color="#059669"><AdminUsers /></PageMeta></AdminRoute>} />
           <Route path="/admin/crm" element={<AdminRoute><PageMeta title="CRM Pipeline" badge="L" color="#d97706"><AdminCrmPipeline /></PageMeta></AdminRoute>} />

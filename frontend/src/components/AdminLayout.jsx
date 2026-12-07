@@ -176,6 +176,11 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
               <Sparkles size={16} /> Update Panel
             </span>
           </Link>
+          <Link to="/admin/cloud-panel" className={`nav-item ${isActive('/admin/cloud-panel') ? 'active' : ''}`}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Rocket size={16} /> Cloud Proxy Panel
+            </span>
+          </Link>
           <Link to="/admin/extension" className={`nav-item ${isActive('/admin/extension') ? 'active' : ''}`}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Rocket size={16} /> Extension Hub

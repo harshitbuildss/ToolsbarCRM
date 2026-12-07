@@ -55,6 +55,7 @@ export default function AdminUpdatePanel() {
         sessionData: '[{"name":"","value":""}]',
         linkedProducts: []
       });
+      try { new BroadcastChannel('toolsbar_sync').postMessage({ type: 'tool_session_updated' }); } catch {}
       load();
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to add tool session.');
@@ -79,6 +80,7 @@ export default function AdminUpdatePanel() {
         sessionData: session.sessionData
       });
       alert(`Updated ${session.productName} & encrypted at rest!`);
+      try { new BroadcastChannel('toolsbar_sync').postMessage({ type: 'tool_session_updated' }); } catch {}
       load();
     } catch (err) {
       alert(err.response?.data?.error || 'Update failed.');
@@ -88,6 +90,7 @@ export default function AdminUpdatePanel() {
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Delete ${name}?`)) return;
     await api.delete(`/admin/tool-sessions/${id}`);
+    try { new BroadcastChannel('toolsbar_sync').postMessage({ type: 'tool_session_updated' }); } catch {}
     load();
   };
 

@@ -1,4 +1,5 @@
 import ToolSession from '../models/ToolSession.js';
+import CloudTool from '../models/CloudTool.js';
 import Product from '../models/Product.js';
 import ProtectedResource from '../models/ProtectedResource.js';
 import Subscription from '../models/Subscription.js';
@@ -139,7 +140,7 @@ export const getMemberTools = async (req, res) => {
     const now = new Date();
     const isAdminUser = ['SUPER_ADMIN', 'ADMIN'].includes(req.user.role);
 
-    const [activeSubs, allResources, allToolSessions, allProducts] = await Promise.all([
+    const [activeSubs, allResources, allToolSessions, allCloudTools, allProducts] = await Promise.all([
       Subscription.find({
         user: req.user._id,
         status: 'ACTIVE',
@@ -147,6 +148,7 @@ export const getMemberTools = async (req, res) => {
       }).populate('product', 'isBundle bundledProducts protectedResources title').lean(),
       ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 }).lean(),
       ToolSession.find({ isActive: true }).select('-sessionData').populate('linkedProducts', 'title').sort({ productName: 1 }).lean(),
+      CloudTool.find({ isActive: true }).select('-cookieData').populate('linkedProducts', 'title').sort({ displayName: 1 }).lean(),
       Product.find({ isActive: true }).select('title protectedResources isBundle bundledProducts').lean()
     ]);
 
@@ -170,10 +172,10 @@ export const getMemberTools = async (req, res) => {
       }
     }
 
-    // Map CRM Protected Pages / Resources into tool cards (only show granted/unlocked tools)
+    // Map CRM Protected Pages / Resources into tool cards (strictly coordinated with granted subscriptions for everyone)
     const crmTools = allResources
       .map(r => {
-        const unlocked = isAdminUser || Boolean(r.isFreeAccess) || unlockedResourceIds.has(String(r._id));
+        const unlocked = Boolean(r.isFreeAccess) || unlockedResourceIds.has(String(r._id));
         return {
           _id: `res_${r._id}`,
           resourceId: r._id,
@@ -191,14 +193,12 @@ export const getMemberTools = async (req, res) => {
       })
       .filter(t => t.unlocked);
 
-    // Map Update Panel Tool Sessions only when explicitly linked to a CRM product and granted
+    // Map Update Panel Tool Sessions only when explicitly linked to a granted CRM product
     const existingKeys = new Set(crmTools.map(t => t.productName.toLowerCase()));
     const sessionTools = allToolSessions
       .filter(t => (t.linkedProducts || []).length > 0 && !existingKeys.has(t.productName.toLowerCase()))
       .map(t => {
-        const unlocked =
-          isAdminUser ||
-          t.linkedProducts.some(lp => activeProductIds.has(String(lp._id)));
+        const unlocked = t.linkedProducts.some(lp => activeProductIds.has(String(lp._id)));
 
         return {
           _id: `ses_${t._id}`,
@@ -216,7 +216,28 @@ export const getMemberTools = async (req, res) => {
       })
       .filter(t => t.unlocked);
 
-    const tools = [...crmTools, ...sessionTools];
+    const cloudTools = allCloudTools
+      .map(ct => {
+        const hasLinks = (ct.linkedProducts || []).length > 0;
+        const unlocked = hasLinks && ct.linkedProducts.some(lp => activeProductIds.has(String(lp._id)));
+        return {
+          _id: `cld_${ct._id}`,
+          productName: ct.slug,
+          displayName: ct.displayName,
+          description: ct.customDomain || ct.targetOrigin,
+          category: ct.category || 'Assets',
+          resourceType: 'CLOUD_PROXY',
+          slug: ct.slug,
+          customDomain: ct.customDomain || '',
+          accessUrl: '',
+          source: 'CLOUD_TOOL',
+          unlocked,
+          updatedAt: ct.updatedAt
+        };
+      })
+      .filter(t => t.unlocked);
+
+    const tools = [...crmTools, ...sessionTools, ...cloudTools];
 
     res.json({
       tools,
@@ -229,6 +250,31 @@ export const getMemberTools = async (req, res) => {
   } catch (err) {
     console.error('getMemberTools error:', err);
     res.status(500).json({ error: 'Failed to load member tools.' });
+  }
+};
+
+export const getSyncVersion = async (req, res) => {
+  try {
+    const [sub, prod, resDoc, ts, ct] = await Promise.all([
+      Subscription.findOne({ user: req.user._id }).sort({ updatedAt: -1 }).select('updatedAt status').lean(),
+      Product.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
+      ProtectedResource.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
+      ToolSession.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
+      CloudTool.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean()
+    ]);
+
+    const parts = [
+      sub?.updatedAt ? new Date(sub.updatedAt).getTime() : 0,
+      sub?.status || '',
+      prod?.updatedAt ? new Date(prod.updatedAt).getTime() : 0,
+      resDoc?.updatedAt ? new Date(resDoc.updatedAt).getTime() : 0,
+      ts?.updatedAt ? new Date(ts.updatedAt).getTime() : 0,
+      ct?.updatedAt ? new Date(ct.updatedAt).getTime() : 0
+    ];
+
+    res.json({ version: parts.join(':') });
+  } catch {
+    res.json({ version: '0' });
   }
 };
 

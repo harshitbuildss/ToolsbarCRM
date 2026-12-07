@@ -14,6 +14,7 @@ import {
 } from '../controllers/client.controller.js';
 import {
   getMemberTools,
+  getSyncVersion,
   getExtensionSessionByProductName
 } from '../controllers/admin.tools.controller.js';
 
@@ -31,6 +32,7 @@ router.get('/portal', getMyPortalData);
 router.get('/resources/:id/access', accessProtectedResource);
 router.get('/pages/:slug', getProtectedPageBySlug);
 router.get('/member-tools', getMemberTools);
+router.get('/sync-version', getSyncVersion);
 router.get('/extension/session/:productName', getExtensionSessionByProductName);
 router.post('/tickets', createSupportTicket);
 router.post('/tickets/:id/reply', replySupportTicket);

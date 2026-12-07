@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import clientRoutes from './routes/client.routes.js';
 import v1Routes from './routes/v1.routes.js';
+import cloudRoutes from './routes/cloud.routes.js';
 
 dotenv.config();
 
@@ -80,6 +81,7 @@ app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/client', clientRoutes);
 app.use('/api/v1', v1Routes);
+app.use('/api/cloud', cloudRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found.' });
