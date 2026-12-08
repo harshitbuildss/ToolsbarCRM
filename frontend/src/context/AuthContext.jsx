@@ -74,10 +74,10 @@ function ClerkAuthSync({ children }) {
     setDbUser(null);
   };
 
-  // 15-minute idle auto-logout across all dashboards (does not affect already-open tool tabs)
+  // 10-minute idle auto-logout across all dashboards (does not affect already-open tool tabs)
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
-    const IDLE_MS = 15 * 60 * 1000;
+    const IDLE_MS = 10 * 60 * 1000;
     const KEY = 'toolsbar_dash_activity';
     const existing = Number(localStorage.getItem(KEY) || 0);
     if (existing && Date.now() - existing >= IDLE_MS) {
