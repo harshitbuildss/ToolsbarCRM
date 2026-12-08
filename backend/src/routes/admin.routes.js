@@ -13,6 +13,7 @@ import {
   revokeSubscription,
   setUserPassword,
   blockOrUnblockUser,
+  resetUserIps,
   deleteUser
 } from '../controllers/admin.crm.controller.js';
 import {
@@ -72,6 +73,7 @@ router.post('/users', createUserAdmin);
 router.post('/users/import', importUsersBulk);
 router.get('/users/:id', getUserCrmDetail);
 router.patch('/users/:id', updateUserCrm);
+router.post('/users/:id/reset-ips', resetUserIps);
 router.post('/users/:id/notes', addUserNote);
 router.post('/users/:id/password', setUserPassword);
 router.post('/users/:id/block', blockOrUnblockUser);

@@ -22,10 +22,11 @@ export const connectDB = async () => {
   try {
     if (!cachedPromise) {
       cachedPromise = mongoose.connect(uri, {
-        maxPoolSize: 5,
+        maxPoolSize: 1,
         minPoolSize: 0,
-        serverSelectionTimeoutMS: 15000,
-        connectTimeoutMS: 15000,
+        maxIdleTimeMS: 10000,
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 10000,
         socketTimeoutMS: 20000
       });
       global.__mongoosePromise = cachedPromise;

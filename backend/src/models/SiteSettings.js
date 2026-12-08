@@ -11,6 +11,8 @@ const siteSettingsSchema = new mongoose.Schema({
   razorpayEnabled: { type: Boolean, default: true },
   stripeEnabled: { type: Boolean, default: true },
   defaultAffiliateRate: { type: Number, default: 20 },
+  defaultMemberMaxIps: { type: Number, default: 2, min: 1, max: 3 },
+  dashboardIdleMinutes: { type: Number, default: 15, min: 5, max: 60 },
   blockedEmails: [{ type: String }],
   blockedIps: [{ type: String }]
 }, {

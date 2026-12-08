@@ -55,7 +55,12 @@ const userSchema = new mongoose.Schema({
   totalPayments: { type: Number, default: 0 },
   referredByCode: { type: String, default: null },
   lastLoginAt: { type: Date },
-  lastIp: { type: String, default: '' }
+  lastIp: { type: String, default: '' },
+  maxAllowedIps: { type: Number, default: null }, // null = use global SiteSettings.defaultMemberMaxIps (2 or 3)
+  allowedIps: [{
+    ip: { type: String, required: true },
+    lastSeenAt: { type: Date, default: Date.now }
+  }]
 }, {
   timestamps: true
 });

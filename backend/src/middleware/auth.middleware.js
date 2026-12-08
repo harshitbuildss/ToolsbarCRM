@@ -1,6 +1,50 @@
 import jwt from 'jsonwebtoken';
 import { getAuth, clerkClient } from '@clerk/express';
 import User from '../models/User.js';
+import SiteSettings from '../models/SiteSettings.js';
+
+let _cachedDefaultMaxIps = 2;
+let _cachedIpFetchAt = 0;
+
+async function getDefaultMemberMaxIps() {
+  if (Date.now() - _cachedIpFetchAt < 60000) return _cachedDefaultMaxIps;
+  try {
+    const s = await SiteSettings.findOne({ key: 'global' }).select('defaultMemberMaxIps').lean();
+    _cachedDefaultMaxIps = s?.defaultMemberMaxIps || 2;
+    _cachedIpFetchAt = Date.now();
+  } catch {}
+  return _cachedDefaultMaxIps;
+}
+
+async function enforceMemberIpLimit(req, user) {
+  if (['SUPER_ADMIN', 'ADMIN'].includes(user.role)) return null;
+  const rawIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || '';
+  const ip = rawIp.replace(/^::ffff:/, '').trim();
+  if (!ip) return null;
+
+  const list = Array.isArray(user.allowedIps) ? user.allowedIps : [];
+  const existing = list.find(entry => entry.ip === ip);
+  if (existing) {
+    if (!existing.lastSeenAt || Date.now() - new Date(existing.lastSeenAt).getTime() > 300000) {
+      User.updateOne(
+        { _id: user._id, 'allowedIps.ip': ip },
+        { $set: { 'allowedIps.$.lastSeenAt': new Date(), lastIp: ip } }
+      ).catch(() => {});
+    }
+    return null;
+  }
+
+  const maxIps = user.maxAllowedIps || (await getDefaultMemberMaxIps());
+  if (list.length >= maxIps) {
+    return `IP limit reached (max ${maxIps} IPs allowed for your account). Contact support or ask Admin to reset your IPs.`;
+  }
+
+  await User.updateOne(
+    { _id: user._id },
+    { $push: { allowedIps: { ip, lastSeenAt: new Date() } }, $set: { lastIp: ip } }
+  );
+  return null;
+}
 
 export const isClerkConfigured = () => {
   const key = process.env.CLERK_SECRET_KEY || '';
@@ -85,6 +129,11 @@ export const requireAuth = async (req, res, next) => {
         }
       }
 
+      const ipErr = await enforceMemberIpLimit(req, user);
+      if (ipErr) {
+        return res.status(403).json({ error: ipErr });
+      }
+
       req.user = user;
       return next();
     }
@@ -104,6 +153,11 @@ export const requireAuth = async (req, res, next) => {
     }
     if (user.status === 'SUSPENDED') {
       return res.status(403).json({ error: 'Account is suspended.' });
+    }
+
+    const ipErr = await enforceMemberIpLimit(req, user);
+    if (ipErr) {
+      return res.status(403).json({ error: ipErr });
     }
 
     req.user = user;

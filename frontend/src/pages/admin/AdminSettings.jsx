@@ -12,7 +12,9 @@ export default function AdminSettings() {
     autoresponderEnabled: true,
     razorpayEnabled: true,
     stripeEnabled: true,
-    defaultAffiliateRate: 20
+    defaultAffiliateRate: 20,
+    defaultMemberMaxIps: 2,
+    dashboardIdleMinutes: 15
   });
   const [saved, setSaved] = useState(false);
 
@@ -54,6 +56,23 @@ export default function AdminSettings() {
           <div>
             <label style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', display: 'block', marginBottom: '5px' }}>DEFAULT AFFILIATE RATE (%)</label>
             <input className="input" type="number" value={form.defaultAffiliateRate} onChange={e => setForm({ ...form, defaultAffiliateRate: Number(e.target.value) })} />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div>
+            <label style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', display: 'block', marginBottom: '5px' }}>MEMBER IP LIMIT (DEFAULT 2, ADMIN UNLIMITED)</label>
+            <select className="input" value={form.defaultMemberMaxIps ?? 2} onChange={e => setForm({ ...form, defaultMemberMaxIps: Number(e.target.value) })}>
+              <option value={2}>2 IPs per Member (Default)</option>
+              <option value={3}>3 IPs per Member</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', display: 'block', marginBottom: '5px' }}>DASHBOARD IDLE AUTO-LOGOUT</label>
+            <select className="input" value={form.dashboardIdleMinutes ?? 15} onChange={e => setForm({ ...form, dashboardIdleMinutes: Number(e.target.value) })}>
+              <option value={15}>15 Minutes (Recommended)</option>
+              <option value={20}>20 Minutes</option>
+            </select>
           </div>
         </div>
 

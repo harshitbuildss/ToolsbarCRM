@@ -366,6 +366,44 @@ export default function AdminUsers() {
               </div>
             </div>
 
+            {/* Member IP Access Control */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                  IP ACCESS CONTROL ({['SUPER_ADMIN', 'ADMIN'].includes(crmDrawer.user.role) ? 'Unlimited for Admin' : `${(crmDrawer.user.allowedIps || []).length} / ${crmDrawer.user.maxAllowedIps || 2} IPs used`})
+                </span>
+                {!['SUPER_ADMIN', 'ADMIN'].includes(crmDrawer.user.role) && (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={async () => {
+                      await api.post(`/admin/users/${crmDrawer.user._id}/reset-ips`);
+                      openCrmDrawer(crmDrawer.user._id);
+                    }}
+                  >
+                    Reset IPs
+                  </button>
+                )}
+              </div>
+              {!['SUPER_ADMIN', 'ADMIN'].includes(crmDrawer.user.role) && (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <select
+                    className="input"
+                    style={{ maxWidth: '200px' }}
+                    value={crmDrawer.user.maxAllowedIps ?? ''}
+                    onChange={e => handleUpdateCrmField(crmDrawer.user._id, { maxAllowedIps: e.target.value ? Number(e.target.value) : null })}
+                  >
+                    <option value="">Global Default (2)</option>
+                    <option value={2}>2 IPs Max</option>
+                    <option value={3}>3 IPs Max</option>
+                  </select>
+                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                    {(crmDrawer.user.allowedIps || []).map(x => x.ip).join(', ') || 'No IPs recorded yet'}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Tags */}
             <div style={{ marginBottom: '22px' }}>
               <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', display: 'block', marginBottom: '6px' }}>CRM TAGS</label>

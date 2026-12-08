@@ -143,7 +143,7 @@ export const importUsersBulk = async (req, res) => {
 export const updateUserCrm = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, username, phone, company, country, role, status, crmStage, tags } = req.body;
+    const { name, username, phone, company, country, role, status, crmStage, tags, maxAllowedIps } = req.body;
 
     const user = await User.findByIdAndUpdate(
       id,
@@ -156,6 +156,7 @@ export const updateUserCrm = async (req, res) => {
         ...(role !== undefined && { role }),
         ...(status !== undefined && { status }),
         ...(crmStage !== undefined && { crmStage }),
+        ...(maxAllowedIps !== undefined && { maxAllowedIps: maxAllowedIps === '' || maxAllowedIps === null ? null : Number(maxAllowedIps) }),
         ...(Array.isArray(tags) && { tags })
       },
       { new: true }
@@ -174,6 +175,20 @@ export const updateUserCrm = async (req, res) => {
     res.json({ user });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update user CRM profile.' });
+  }
+};
+
+export const resetUserIps = async (req, res) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { $set: { allowedIps: [], lastIp: '' } },
+      { new: true }
+    ).select('-passwordHash');
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    res.json({ user, message: 'Member IP slots reset.' });
+  } catch {
+    res.status(500).json({ error: 'Failed to reset member IPs.' });
   }
 };
 

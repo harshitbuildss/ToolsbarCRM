@@ -67,9 +67,48 @@ function ClerkAuthSync({ children }) {
   }, [isLoaded, isSignedIn, getToken]);
 
   const logout = async () => {
+    sessionStorage.removeItem('toolsbar_db_user');
+    localStorage.removeItem('toolsbar_clerk_token');
+    localStorage.removeItem('toolsbar_dash_activity');
     await signOut();
     setDbUser(null);
   };
+
+  // 15-minute idle auto-logout across all dashboards (does not affect already-open tool tabs)
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    const IDLE_MS = 15 * 60 * 1000;
+    const KEY = 'toolsbar_dash_activity';
+    const existing = Number(localStorage.getItem(KEY) || 0);
+    if (existing && Date.now() - existing >= IDLE_MS) {
+      logout();
+      return;
+    }
+    let lastWrite = 0;
+    const touch = () => {
+      const now = Date.now();
+      if (now - lastWrite > 10000) {
+        lastWrite = now;
+        localStorage.setItem(KEY, String(now));
+      }
+    };
+    touch();
+    const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach(ev => window.addEventListener(ev, touch, { passive: true }));
+    const checkIdle = () => {
+      const last = Number(localStorage.getItem(KEY) || 0);
+      if (last && Date.now() - last >= IDLE_MS) {
+        logout();
+      }
+    };
+    const timer = setInterval(checkIdle, 30000);
+    window.addEventListener('focus', checkIdle);
+    return () => {
+      events.forEach(ev => window.removeEventListener(ev, touch));
+      window.removeEventListener('focus', checkIdle);
+      clearInterval(timer);
+    };
+  }, [isLoaded, isSignedIn]);
 
   return (
     <AuthContext.Provider value={{
