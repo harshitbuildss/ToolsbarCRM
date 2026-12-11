@@ -81,6 +81,7 @@ export default function AdminProducts() {
       }
       setModalOpen(false);
       load();
+      try { new BroadcastChannel('toolsbar_sync').postMessage('products_updated'); } catch {}
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to save product.');
     }
@@ -90,6 +91,7 @@ export default function AdminProducts() {
     if (!window.confirm('Delete this product?')) return;
     await api.delete(`/admin/products/${id}`);
     load();
+    try { new BroadcastChannel('toolsbar_sync').postMessage('products_updated'); } catch {}
   };
 
   const toggleRes = (id) => {

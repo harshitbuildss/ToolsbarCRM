@@ -57,8 +57,8 @@ export default function App() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public Storefront, BuyNow Checkout & Clerk Auth */}
-          <Route path="/" element={<Navigate to="/store" replace />} />
-          <Route path="/store" element={<PageMeta title="Storefront" badge="S" color="#10b981"><Storefront /></PageMeta>} />
+          <Route path="/" element={<PageMeta title="ToolsBar.in — Group Buy SEO & 55+ AI Apps" badge="T" color="#8B0D1A"><Storefront /></PageMeta>} />
+          <Route path="/store" element={<PageMeta title="ToolsBar.in — Storefront" badge="T" color="#8B0D1A"><Storefront /></PageMeta>} />
           <Route path="/download-extension" element={<PageMeta title="Download Extension" badge="E" color="#0ea5e9"><ExtensionDownloadPage /></PageMeta>} />
           <Route path="/buy/:buttonId" element={<PageMeta title="Checkout" badge="$" color="#7c3aed"><BuyButtonPage /></PageMeta>} />
           <Route path="/login/*" element={<PageMeta title="Sign In" badge="T" color="#4f46e5"><LoginPage /></PageMeta>} />

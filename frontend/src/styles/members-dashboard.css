@@ -1,0 +1,205 @@
+/* ==========================================================================
+   ToolsBar.in — Coordinated Members Dashboard
+   Palette: Matte Obsidian (#0A0B0A) • Dynamic Obsidian Gradient Cards
+            Electric Lime (#B8FF3B) • Crisp White (#FFFFFF)
+   ========================================================================== */
+
+.tb-md-shell {
+  position: relative;
+  min-height: 100vh;
+  background: radial-gradient(ellipse 70% 40% at 60% -10%, rgba(184, 255, 59, 0.08) 0%, rgba(10, 11, 10, 0) 65%), #0A0B0A;
+  color: #FFFFFF;
+  display: flex;
+  overflow-x: hidden;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.tb-md-infinity-bg {
+  position: fixed;
+  top: 52%;
+  left: 58%;
+  width: min(920px, 95vw);
+  transform: translate(-50%, -50%);
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tb-md-infinity-dash {
+  stroke-dasharray: 200 1000;
+  animation: tbMdInfFlow 10s linear infinite;
+}
+
+@keyframes tbMdInfFlow {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1200; }
+}
+
+.tb-md-sidebar {
+  width: 260px;
+  background: linear-gradient(180deg, #0E100E 0%, #090A09 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  flex-shrink: 0;
+}
+
+.tb-md-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #B8FF3B;
+  color: #0A0B0A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 0 20px rgba(184, 255, 59, 0.42);
+}
+
+.tb-md-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #9CA39C;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.tb-md-nav-item:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tb-md-nav-item.active {
+  background: #B8FF3B;
+  color: #0A0B0A;
+  font-weight: 700;
+  box-shadow: 0 6px 22px rgba(184, 255, 59, 0.28);
+}
+
+/* Dark Obsidian Dynamic Gradient Card */
+.tb-md-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #171A17 0%, #0F110F 52%, #0A0B0A 100%);
+  background-size: 160% 160%;
+  animation: tbObsidianShift 10s ease-in-out infinite alternate;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease;
+}
+
+.tb-md-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(184, 255, 59, 0.11),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.tb-md-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(184, 255, 59, 0.38);
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.8),
+    0 0 28px rgba(184, 255, 59, 0.09),
+    inset 0 1px 0 rgba(184, 255, 59, 0.22);
+}
+
+.tb-md-card:hover::before {
+  opacity: 1;
+}
+
+.tb-md-ext-card {
+  border-radius: 14px;
+  padding: 14px;
+  background: linear-gradient(145deg, rgba(184, 255, 59, 0.14) 0%, #101310 60%, #0A0B0A 100%);
+  border: 1px solid rgba(184, 255, 59, 0.28);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.tb-md-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.tb-md-pill-cat {
+  background: rgba(255, 255, 255, 0.06);
+  color: #D4D4D8;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tb-md-pill-lime {
+  background: rgba(184, 255, 59, 0.14);
+  color: #B8FF3B;
+  border: 1px solid rgba(184, 255, 59, 0.36);
+}
+
+.tb-md-pill-locked {
+  background: rgba(251, 113, 133, 0.12);
+  color: #FDA4AF;
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.tb-md-btn-lime {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #B8FF3B;
+  color: #0A0B0A;
+  border: none;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 6px 20px rgba(184, 255, 59, 0.24);
+}
+
+.tb-md-btn-lime:hover {
+  background: #C7FF5E;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(184, 255, 59, 0.36);
+}
+
+@keyframes tbObsidianShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+@media (max-width: 900px) {
+  .tb-md-sidebar {
+    display: none;
+  }
+}

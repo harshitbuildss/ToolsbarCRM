@@ -7,6 +7,7 @@ import {
   Search, Sparkles, ShieldCheck, ExternalLink, Lock,
   CheckCircle2, Menu, X, LayoutGrid, KeyRound, CreditCard, LogOut
 } from 'lucide-react';
+import '../styles/members-dashboard.css';
 
 export default function MembersDashboard() {
   const { user, isAdmin, isClerkEnabled, logout } = useAuth();
@@ -29,6 +30,9 @@ export default function MembersDashboard() {
   const [extActive, setExtActive] = useState(false);
   const [authToken, setAuthToken] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [crmProducts, setCrmProducts] = useState([]);
+  const [activeSubs, setActiveSubs] = useState([]);
+  const [upgradingId, setUpgradingId] = useState(null);
   const [loading, setLoading] = useState(() => !sessionStorage.getItem('toolsbar_member_tools_cache'));
 
   useEffect(() => {
@@ -62,14 +66,18 @@ export default function MembersDashboard() {
         } else {
           setAuthToken(localStorage.getItem('toolsbar_token') || '');
         }
-        const [res, verRes] = await Promise.all([
+        const [res, verRes, prodRes, portalRes] = await Promise.all([
           api.get('/client/member-tools'),
-          api.get('/client/sync-version').catch(() => ({ data: { version: '' } }))
+          api.get('/client/sync-version').catch(() => ({ data: { version: '' } })),
+          api.get('/client/products').catch(() => ({ data: { products: [] } })),
+          api.get('/client/portal').catch(() => ({ data: { subscriptions: [] } }))
         ]);
         const nextTools = res.data.tools || [];
         const nextStats = res.data.stats || { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 };
         setTools(nextTools);
         setStats(nextStats);
+        setCrmProducts(prodRes.data?.products || []);
+        setActiveSubs((portalRes.data?.subscriptions || []).filter(s => s.status === 'ACTIVE'));
         try {
           sessionStorage.setItem('toolsbar_member_tools_cache', JSON.stringify({ tools: nextTools, stats: nextStats }));
         } catch {}
@@ -127,36 +135,63 @@ export default function MembersDashboard() {
     return true;
   });
 
+  const handleCardSpot = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   return (
-    <div style={{ minHeight: '100vh', background: '#070709', color: '#f4f4f5', display: 'flex' }}>
-      {/* Dark SaaS Sidebar */}
-      <aside className="dark-sidebar" style={{ background: '#0c0c0f', borderRight: '1px solid #1f1f26' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '22px', padding: '0 4px' }}>
-          <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>T</div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '15px', color: '#fff' }}>ToolsBar</div>
-            <div style={{ fontSize: '11px', color: '#a1a1aa' }}>Members Dashboard</div>
+    <div className="tb-md-shell">
+      {/* Infinity-in-Motion Background */}
+      <svg className="tb-md-infinity-bg" viewBox="0 0 800 340" fill="none" aria-hidden="true">
+        <path
+          d="M400 170 C 485 40, 690 40, 690 170 C 690 300, 485 300, 400 170 C 315 40, 110 40, 110 170 C 110 300, 315 300, 400 170 Z"
+          stroke="rgba(255, 255, 255, 0.04)"
+          strokeWidth="2"
+        />
+        <path
+          className="tb-md-infinity-dash"
+          d="M400 170 C 485 40, 690 40, 690 170 C 690 300, 485 300, 400 170 C 315 40, 110 40, 110 170 C 110 300, 315 300, 400 170 Z"
+          stroke="#B8FF3B"
+          strokeOpacity="0.7"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      {/* Coordinated Obsidian + Electric Lime Sidebar */}
+      <aside className="tb-md-sidebar">
+        <div>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', padding: '0 4px', textDecoration: 'none' }}>
+            <div className="tb-md-brand-mark">T</div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '15px', color: '#fff' }}>
+                ToolsBar<span style={{ color: '#B8FF3B' }}>.in</span>
+              </div>
+              <div style={{ fontSize: '11px', color: '#9CA39C' }}>Members Dashboard</div>
+            </div>
+          </Link>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <Link to="/members-dashboard" className="tb-md-nav-item active"><LayoutGrid size={16} /> Tools Hub</Link>
+            <Link to="/portal" className="tb-md-nav-item"><KeyRound size={16} /> Vault &amp; Support</Link>
+            <Link to="/store" className="tb-md-nav-item"><CreditCard size={16} /> Upgrade Plan</Link>
+            {isAdmin && (
+              <>
+                <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '8px 0' }} />
+                <Link to="/admin" className="tb-md-nav-item"><ShieldCheck size={16} /> Admin CRM</Link>
+                <Link to="/admin/update-panel" className="tb-md-nav-item"><Sparkles size={16} /> Update Panel</Link>
+              </>
+            )}
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <Link to="/members-dashboard" className="nav-item active"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><LayoutGrid size={16} /> Tools Hub</span></Link>
-          <Link to="/portal" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><KeyRound size={16} /> Vault & Support</span></Link>
-          <Link to="/store" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><CreditCard size={16} /> Upgrade Plan</span></Link>
-          {isAdmin && (
-            <>
-              <div style={{ height: '1px', background: '#1f1f26', margin: '8px 0' }} />
-              <Link to="/admin" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><ShieldCheck size={16} /> Admin CRM</span></Link>
-              <Link to="/admin/update-panel" className="nav-item"><span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Sparkles size={16} /> Update Panel</span></Link>
-            </>
-          )}
-        </div>
-
-        <div className="sidebar-promo">
-          <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
-            {extActive ? 'Extension Connected' : 'Extension Not Detected'}
+        <div className="tb-md-ext-card">
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: extActive ? '#B8FF3B' : '#FCD34D', marginBottom: '4px' }}>
+            ● {extActive ? 'Extension Connected' : 'Extension Not Detected'}
           </div>
-          <div style={{ fontSize: '11px', color: '#a1a1aa' }}>
+          <div style={{ fontSize: '11px', color: '#9CA39C', lineHeight: 1.45 }}>
             {extActive ? '1-click tool access is ready.' : 'Load unpacked ToolsBar extension in Chrome.'}
           </div>
         </div>
@@ -164,18 +199,21 @@ export default function MembersDashboard() {
 
       {/* Main Content */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <header style={{ height: '62px', borderBottom: '1px solid #1f1f26', padding: '0 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#09090c' }}>
+        <header style={{ height: '62px', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '0 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(10, 11, 10, 0.85)', backdropFilter: 'blur(16px)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button className="mobile-menu-btn" style={{ background: '#18181f', borderColor: '#27272a', color: '#fff' }} onClick={() => setMobileOpen(true)}>
+            <button className="mobile-menu-btn" style={{ background: '#141714', borderColor: 'rgba(255,255,255,0.1)', color: '#fff' }} onClick={() => setMobileOpen(true)}>
               <Menu size={18} />
             </button>
-            <div style={{ fontWeight: 700, fontSize: '15px' }}>ToolsBar Member Workspace</div>
+            <div style={{ fontWeight: 700, fontSize: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '999px', background: '#B8FF3B', boxShadow: '0 0 10px #B8FF3B' }} />
+              ToolsBar Member Workspace
+            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {isAdmin && <Link to="/admin/update-panel" className="btn btn-primary btn-sm hide-mobile">Update Panel</Link>}
+            {isAdmin && <Link to="/admin/update-panel" className="tb-md-btn-lime hide-mobile">Update Panel</Link>}
             {isClerkEnabled ? <UserButton /> : (
-              <button onClick={logout} className="btn btn-outline btn-sm"><LogOut size={14} /></button>
+              <button onClick={logout} className="btn btn-outline btn-sm" style={{ background: '#141714', borderColor: 'rgba(255,255,255,0.12)', color: '#fff' }}><LogOut size={14} /></button>
             )}
           </div>
         </header>
@@ -183,33 +221,33 @@ export default function MembersDashboard() {
         <main style={{ padding: '24px', maxWidth: '1320px', width: '100%', margin: '0 auto' }}>
           {/* Extension Notice if missing */}
           {!extActive && (
-            <div style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '12px', padding: '14px 18px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '14px', padding: '14px 18px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div style={{ fontSize: '13px', color: '#fcd34d' }}>
                 <strong>ToolsBar Chrome Extension not detected.</strong> Enable Developer Mode in <code>chrome://extensions</code> and Load Unpacked <code>toolsbar-cms/extension</code> for 1-click session launch.
               </div>
-              {isAdmin && <Link to="/admin/extension" className="btn btn-sm btn-primary">Extension Setup</Link>}
+              {isAdmin && <Link to="/admin/extension" className="tb-md-btn-lime">Extension Setup</Link>}
             </div>
           )}
 
-          {/* Stat Cards */}
+          {/* Dynamic Obsidian Gradient Stat Cards */}
           <div className="grid-cards-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', marginBottom: '24px' }}>
-            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Active Subscriptions</div>
-              <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '4px' }}>{stats.activeSubscriptions}</div>
+            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Active Subscriptions</div>
+              <div style={{ fontSize: '28px', fontWeight: 800, marginTop: '4px', color: '#FFFFFF' }}>{stats.activeSubscriptions}</div>
             </div>
-            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Unlocked Tools</div>
-              <div style={{ fontSize: '26px', fontWeight: 800, color: '#34d399', marginTop: '4px' }}>{stats.unlockedTools} / {stats.totalTools}</div>
+            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Unlocked Tools</div>
+              <div style={{ fontSize: '28px', fontWeight: 800, color: '#B8FF3B', marginTop: '4px' }}>{stats.unlockedTools} / {stats.totalTools}</div>
             </div>
-            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Extension Status</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: extActive ? '#34d399' : '#fbbf24', marginTop: '10px' }}>
+            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Extension Status</div>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: extActive ? '#B8FF3B' : '#fbbf24', marginTop: '10px' }}>
                 {extActive ? '● Connected' : '○ Not Detected'}
               </div>
             </div>
-            <div style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '14px', padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Account Health</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: '#818cf8', marginTop: '10px' }}>{user?.status || 'ACTIVE'}</div>
+            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
+              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Account Health</div>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: '#B8FF3B', marginTop: '10px' }}>{user?.status || 'ACTIVE'}</div>
             </div>
           </div>
 
@@ -222,9 +260,10 @@ export default function MembersDashboard() {
                   onClick={() => setCategory(c)}
                   className="btn btn-sm"
                   style={{
-                    background: category === c ? '#6366f1' : '#141419',
-                    color: '#fff',
-                    borderColor: '#27272a'
+                    background: category === c ? '#B8FF3B' : '#131513',
+                    color: category === c ? '#0A0B0A' : '#9CA39C',
+                    fontWeight: category === c ? 800 : 600,
+                    borderColor: category === c ? '#B8FF3B' : 'rgba(255,255,255,0.08)'
                   }}
                 >
                   {c}
@@ -232,34 +271,34 @@ export default function MembersDashboard() {
               ))}
             </div>
             <div style={{ position: 'relative', width: '260px', maxWidth: '100%' }}>
-              <Search size={14} color="#71717a" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+              <Search size={14} color="#6E736E" style={{ position: 'absolute', left: '12px', top: '11px' }} />
               <input
                 placeholder="Search tools..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: '10px', background: '#141419', border: '1px solid #27272a', color: '#fff', outline: 'none' }}
+                style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: '10px', background: '#131513', border: '1px solid rgba(255,255,255,0.09)', color: '#fff', outline: 'none' }}
               />
             </div>
           </div>
 
-          {/* Your Tools Grid (Medium-Small Cards) */}
+          {/* Your Tools Grid (Dark Obsidian Dynamic Gradient Cards) */}
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: '#a1a1aa' }}>Loading tools...</div>
+            <div style={{ padding: '40px', textAlign: 'center', color: '#9CA39C' }}>Loading tools...</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: '14px' }}>
               {filtered.map(t => (
-                <div key={t._id} style={{ background: '#111116', border: '1px solid #1f1f26', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                <div key={t._id} className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '6px' }}>
-                      <span className="pill pill-purple" style={{ fontSize: '10px' }}>{t.category}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '6px' }}>
+                      <span className="tb-md-pill tb-md-pill-cat">{t.category}</span>
                       {t.unlocked ? (
-                        <span className="pill pill-green" style={{ fontSize: '10px' }}><CheckCircle2 size={10} /> UNLOCKED</span>
+                        <span className="tb-md-pill tb-md-pill-lime"><CheckCircle2 size={10} /> UNLOCKED</span>
                       ) : (
-                        <span className="pill pill-rose" style={{ fontSize: '10px' }}><Lock size={10} /> LOCKED</span>
+                        <span className="tb-md-pill tb-md-pill-locked"><Lock size={10} /> LOCKED</span>
                       )}
                     </div>
-                    <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#fff', marginBottom: '2px', lineHeight: 1.3 }}>{t.displayName}</h3>
-                    <div style={{ fontSize: '11.5px', color: '#71717a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: '#fff', marginBottom: '3px', lineHeight: 1.3 }}>{t.displayName}</h3>
+                    <div style={{ fontSize: '11.5px', color: '#6E736E', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {t.slug ? `/p/${t.slug}` : t.productName}
                     </div>
                   </div>
@@ -279,22 +318,22 @@ export default function MembersDashboard() {
                             alert(err.response?.data?.error || 'Failed to launch cloud tool.');
                           }
                         }}
-                        className="btn btn-primary btn-sm"
-                        style={{ width: '100%', background: 'linear-gradient(135deg, #0284c7, #6366f1)' }}
+                        className="tb-md-btn-lime"
+                        style={{ width: '100%' }}
                       >
                         <ExternalLink size={13} /> LAUNCH CLOUD
                       </button>
                     ) : t.source === 'CRM_PAGE' && t.accessUrl ? (
                       <Link
                         to={t.accessUrl}
-                        className="btn btn-primary btn-sm"
+                        className="tb-md-btn-lime"
                         style={{ width: '100%' }}
                       >
                         <ExternalLink size={13} /> ACCESS NOW
                       </Link>
                     ) : (
                       <button
-                        className="btn btn-primary btn-sm access_btn"
+                        className="tb-md-btn-lime access_btn"
                         data-productname={t.productName}
                         data-db="gbs"
                         data-token={authToken}
@@ -304,18 +343,117 @@ export default function MembersDashboard() {
                       </button>
                     )
                   ) : (
-                    <Link to="/store" className="btn btn-outline btn-sm" style={{ width: '100%', background: '#18181f', borderColor: '#27272a', color: '#e4e4e7' }}>
+                    <Link to="/store" className="btn btn-outline btn-sm" style={{ width: '100%', background: '#131513', borderColor: 'rgba(255,255,255,0.12)', color: '#e4e4e7' }}>
                       Upgrade to Unlock
                     </Link>
                   )}
                 </div>
               ))}
               {filtered.length === 0 && (
-                <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: '#71717a', background: '#111116', borderRadius: '14px', border: '1px solid #1f1f26' }}>
+                <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '44px', color: '#9CA39C' }}>
                   No tools configured yet. Admins can add tools in the Cookies Update Panel.
                 </div>
               )}
             </div>
+          )}
+
+          {/* CRM Packages & Active Subscriptions */}
+          {crmProducts.length > 0 && (
+            <section style={{ marginTop: '34px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                <div>
+                  <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF' }}>CRM Membership Packages</h2>
+                  <p style={{ fontSize: '12.5px', color: '#9CA39C' }}>
+                    Live plans &amp; bundles synced from ToolsBar CRM. Upgrade anytime with instant tool unlocking.
+                  </p>
+                </div>
+                <Link to="/store" style={{ fontSize: '12.5px', fontWeight: 700, color: '#B8FF3B', textDecoration: 'none' }}>
+                  View Full Pricing &amp; Promos →
+                </Link>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: '16px' }}>
+                {crmProducts.map(p => {
+                  const activeSub = activeSubs.find(s => String(s.product?._id || s.product) === String(p._id));
+                  return (
+                    <div
+                      key={p._id}
+                      className="tb-md-card"
+                      onMouseMove={handleCardSpot}
+                      style={{
+                        padding: '20px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '14px',
+                        borderColor: activeSub ? 'rgba(184, 255, 59, 0.45)' : undefined
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
+                          <span className="tb-md-pill tb-md-pill-cat">{p.category}</span>
+                          {activeSub ? (
+                            <span className="tb-md-pill tb-md-pill-lime"><CheckCircle2 size={10} /> ACTIVE PLAN</span>
+                          ) : p.isPopular ? (
+                            <span className="tb-md-pill tb-md-pill-lime">POPULAR</span>
+                          ) : null}
+                        </div>
+
+                        <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#FFFFFF', marginBottom: '4px' }}>{p.title}</h3>
+                        <p style={{ fontSize: '12.5px', color: '#9CA39C', lineHeight: 1.5, marginBottom: '12px' }}>
+                          {p.description}
+                        </p>
+
+                        <div style={{ fontSize: '26px', fontWeight: 800, color: '#FFFFFF', marginBottom: '12px' }}>
+                          {p.currency === 'USD' ? '$' : '₹'}{Number(p.price).toLocaleString('en-IN')}{' '}
+                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#9CA39C' }}>
+                            / {p.billingInterval === 'LIFETIME' ? 'one-time' : (p.billingInterval || 'month').toLowerCase()}
+                          </span>
+                        </div>
+
+                        {(p.features || []).length > 0 && (
+                          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {p.features.slice(0, 4).map((f, idx) => (
+                              <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12px', color: '#D4D4D8' }}>
+                                <CheckCircle2 size={13} color="#B8FF3B" style={{ flexShrink: 0 }} />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      {activeSub ? (
+                        <div style={{ fontSize: '11.5px', color: '#B8FF3B', fontWeight: 700, padding: '8px 12px', borderRadius: '9px', background: 'rgba(184, 255, 59, 0.08)', border: '1px solid rgba(184, 255, 59, 0.25)', textAlign: 'center' }}>
+                          Active {activeSub.currentPeriodEnd ? `until ${new Date(activeSub.currentPeriodEnd).toLocaleDateString()}` : 'Subscription'}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={upgradingId === p._id}
+                          onClick={async () => {
+                            setUpgradingId(p._id);
+                            try {
+                              await api.post('/client/checkout', { productId: p._id, paymentMethod: 'razorpay' });
+                              try { new BroadcastChannel('toolsbar_sync').postMessage('subscribed'); } catch {}
+                              window.location.reload();
+                            } catch (err) {
+                              alert(err.response?.data?.error || 'Could not complete upgrade.');
+                            } finally {
+                              setUpgradingId(null);
+                            }
+                          }}
+                          className="tb-md-btn-lime"
+                          style={{ width: '100%' }}
+                        >
+                          {upgradingId === p._id ? 'Activating...' : 'Activate Package'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
         </main>
       </div>
