@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { UserButton, useAuth as useClerkAuth } from '@clerk/react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { getCrmHref, isPublicHost } from '../utils/domains';
 import {
   Search, Sparkles, ShieldCheck, ExternalLink, Lock,
   CheckCircle2, Menu, X, LayoutGrid, KeyRound, CreditCard, LogOut
@@ -180,8 +181,17 @@ export default function MembersDashboard() {
             {isAdmin && (
               <>
                 <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '8px 0' }} />
-                <Link to="/admin" className="tb-md-nav-item"><ShieldCheck size={16} /> Admin CRM</Link>
-                <Link to="/admin/update-panel" className="tb-md-nav-item"><Sparkles size={16} /> Update Panel</Link>
+                {isPublicHost() ? (
+                  <>
+                    <a href={getCrmHref('/admin')} target="_blank" rel="noreferrer" className="tb-md-nav-item"><ShieldCheck size={16} /> Admin CRM</a>
+                    <a href={getCrmHref('/admin/update-panel')} target="_blank" rel="noreferrer" className="tb-md-nav-item"><Sparkles size={16} /> Update Panel</a>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/admin" className="tb-md-nav-item"><ShieldCheck size={16} /> Admin CRM</Link>
+                    <Link to="/admin/update-panel" className="tb-md-nav-item"><Sparkles size={16} /> Update Panel</Link>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -211,7 +221,11 @@ export default function MembersDashboard() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {isAdmin && <Link to="/admin/update-panel" className="tb-md-btn-lime hide-mobile">Update Panel</Link>}
+            {isAdmin && (
+              isPublicHost()
+                ? <a href={getCrmHref('/admin/update-panel')} target="_blank" rel="noreferrer" className="tb-md-btn-lime hide-mobile">Update Panel</a>
+                : <Link to="/admin/update-panel" className="tb-md-btn-lime hide-mobile">Update Panel</Link>
+            )}
             {isClerkEnabled ? <UserButton /> : (
               <button onClick={logout} className="btn btn-outline btn-sm" style={{ background: '#141714', borderColor: 'rgba(255,255,255,0.12)', color: '#fff' }}><LogOut size={14} /></button>
             )}
@@ -225,7 +239,11 @@ export default function MembersDashboard() {
               <div style={{ fontSize: '13px', color: '#fcd34d' }}>
                 <strong>ToolsBar Chrome Extension not detected.</strong> Enable Developer Mode in <code>chrome://extensions</code> and Load Unpacked <code>toolsbar-cms/extension</code> for 1-click session launch.
               </div>
-              {isAdmin && <Link to="/admin/extension" className="tb-md-btn-lime">Extension Setup</Link>}
+              {isAdmin && (
+                isPublicHost()
+                  ? <a href={getCrmHref('/admin/extension')} target="_blank" rel="noreferrer" className="tb-md-btn-lime">Extension Setup</a>
+                  : <Link to="/admin/extension" className="tb-md-btn-lime">Extension Setup</Link>
+              )}
             </div>
           )}
 
@@ -470,11 +488,19 @@ export default function MembersDashboard() {
             <Link to="/portal" className="nav-item" onClick={() => setMobileOpen(false)}>Vault & Support</Link>
             <Link to="/store" className="nav-item" onClick={() => setMobileOpen(false)}>Upgrade Plan</Link>
             {isAdmin && (
-              <>
-                <Link to="/admin" className="nav-item" onClick={() => setMobileOpen(false)}>Admin CRM</Link>
-                <Link to="/admin/update-panel" className="nav-item" onClick={() => setMobileOpen(false)}>Cookies Update Panel</Link>
-                <Link to="/admin/extension" className="nav-item" onClick={() => setMobileOpen(false)}>Chrome Extension</Link>
-              </>
+              isPublicHost() ? (
+                <>
+                  <a href={getCrmHref('/admin')} target="_blank" rel="noreferrer" className="nav-item" onClick={() => setMobileOpen(false)}>Admin CRM</a>
+                  <a href={getCrmHref('/admin/update-panel')} target="_blank" rel="noreferrer" className="nav-item" onClick={() => setMobileOpen(false)}>Cookies Update Panel</a>
+                  <a href={getCrmHref('/admin/extension')} target="_blank" rel="noreferrer" className="nav-item" onClick={() => setMobileOpen(false)}>Chrome Extension</a>
+                </>
+              ) : (
+                <>
+                  <Link to="/admin" className="nav-item" onClick={() => setMobileOpen(false)}>Admin CRM</Link>
+                  <Link to="/admin/update-panel" className="nav-item" onClick={() => setMobileOpen(false)}>Cookies Update Panel</Link>
+                  <Link to="/admin/extension" className="nav-item" onClick={() => setMobileOpen(false)}>Chrome Extension</Link>
+                </>
+              )
             )}
           </div>
         </div>

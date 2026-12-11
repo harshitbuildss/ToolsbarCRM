@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserButton } from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
+import { getStorefrontHref, isCrmHost } from '../utils/domains';
 import {
   LayoutGrid, Users, Package, Shield, Ticket, Settings,
   Search, ChevronDown, ChevronRight, CreditCard, Share2,
@@ -278,9 +279,15 @@ export default function AdminLayout({ title = 'Overview', breadcrumb = 'Dashboar
             {!isClerkEnabled && (
               <span className="pill pill-amber hide-mobile">Clerk Keys Pending</span>
             )}
-            <Link to="/store" className="btn btn-outline btn-sm hide-mobile">
-              <Store size={14} /> Public Storefront
-            </Link>
+            {isCrmHost() ? (
+              <a href={getStorefrontHref('/')} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm hide-mobile">
+                <Store size={14} /> ToolsBar.in
+              </a>
+            ) : (
+              <Link to="/" className="btn btn-outline btn-sm hide-mobile">
+                <Store size={14} /> Public Storefront
+              </Link>
+            )}
             {isClerkEnabled ? (
               <UserButton afterSignOutUrl="/login" />
             ) : (

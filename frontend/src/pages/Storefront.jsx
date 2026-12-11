@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { getCrmHref, isPublicHost } from '../utils/domains';
 import {
   FALLBACK_PRODUCTS,
   FAQS,
@@ -310,9 +311,15 @@ export default function Storefront() {
                   Members Dashboard
                 </Link>
                 {isAdmin && (
-                  <Link to="/admin" className="tb-btn tb-btn-lime tb-btn-sm">
-                    <ShieldCheck size={14} /> Admin CMS
-                  </Link>
+                  isPublicHost() ? (
+                    <a href={getCrmHref('/admin')} target="_blank" rel="noreferrer" className="tb-btn tb-btn-lime tb-btn-sm">
+                      <ShieldCheck size={14} /> Admin CRM
+                    </a>
+                  ) : (
+                    <Link to="/admin" className="tb-btn tb-btn-lime tb-btn-sm">
+                      <ShieldCheck size={14} /> Admin CRM
+                    </Link>
+                  )
                 )}
               </>
             ) : (

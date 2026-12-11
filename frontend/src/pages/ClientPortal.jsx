@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { UserButton } from '@clerk/react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { getCrmHref, isPublicHost } from '../utils/domains';
 import {
   FolderLock, CreditCard, Ticket, Share2, ExternalLink,
   Rocket, ShieldCheck, LogOut, Plus, Copy, Send, X, Menu
@@ -118,7 +119,11 @@ export default function ClientPortal() {
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {isAdmin && <Link to="/admin" className="btn btn-dark btn-sm hide-mobile"><ShieldCheck size={14} /> Admin CMS</Link>}
+            {isAdmin && (
+              isPublicHost()
+                ? <a href={getCrmHref('/admin')} target="_blank" rel="noreferrer" className="btn btn-dark btn-sm hide-mobile"><ShieldCheck size={14} /> Admin CRM</a>
+                : <Link to="/admin" className="btn btn-dark btn-sm hide-mobile"><ShieldCheck size={14} /> Admin CMS</Link>
+            )}
             <Link to="/store" className="btn btn-outline btn-sm hide-mobile">Browse Plans</Link>
             {isClerkEnabled ? <UserButton afterSignOutUrl="/login" /> : (
               <button onClick={logout} className="btn btn-outline btn-sm"><LogOut size={14} /> Sign Out</button>

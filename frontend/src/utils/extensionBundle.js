@@ -1,6 +1,6 @@
 export const MANIFEST_CODE = `{
   "name": "ToolsBar",
-  "description": "ToolsBar — Official 1-click session extension exclusively for ToolsBar CRM & Members Dashboard.",
+  "description": "ToolsBar — Official 1-click session extension for ToolsBar.in & Members Dashboard.",
   "version": "2.2.0",
   "manifest_version": 3,
   "action": { "default_title": "ToolsBar Extension" },
@@ -8,6 +8,8 @@ export const MANIFEST_CODE = `{
   "content_scripts": [
     {
       "matches": [
+        "https://toolsbar.in/*",
+        "https://www.toolsbar.in/*",
         "https://toolsbarcrm.vercel.app/*",
         "https://*.toolsbar.vercel.app/*",
         "http://localhost/*",

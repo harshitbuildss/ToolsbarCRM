@@ -2,7 +2,83 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SignIn, SignUp } from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
-import { Sparkles, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { isCrmHost, getStorefrontHref } from '../utils/domains';
+
+const clerkAppearance = {
+  variables: {
+    colorPrimary: '#B8FF3B',
+    colorBackground: '#131513',
+    colorText: '#FFFFFF',
+    colorTextSecondary: '#9CA39C',
+    colorInputBackground: '#0A0B0A',
+    colorInputText: '#FFFFFF',
+    borderRadius: '14px'
+  },
+  elements: {
+    card: {
+      border: '1px solid rgba(255,255,255,0.1)',
+      boxShadow: '0 24px 60px rgba(0,0,0,0.55)'
+    },
+    formButtonPrimary: {
+      color: '#0A0B0A',
+      fontWeight: 700
+    }
+  }
+};
+
+function AuthShell({ children, subtitle }) {
+  const crmHost = isCrmHost();
+  const homeHref = getStorefrontHref('/');
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'radial-gradient(circle at 50% 0%, rgba(184, 255, 59, 0.12) 0%, rgba(10, 11, 10, 1) 52%)',
+      backgroundColor: '#0A0B0A',
+      color: '#FFFFFF',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '28px 20px',
+      fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif"
+    }}>
+      <div style={{ width: '100%', maxWidth: '430px', marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {crmHost ? (
+          <a href={homeHref} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#9CA39C', textDecoration: 'none', fontSize: '13px', fontWeight: 600 }}>
+            <ArrowLeft size={14} /> ToolsBar.in
+          </a>
+        ) : (
+          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#9CA39C', textDecoration: 'none', fontSize: '13px', fontWeight: 600 }}>
+            <ArrowLeft size={14} /> Back to ToolsBar.in
+          </Link>
+        )}
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          fontSize: '11.5px',
+          fontWeight: 700,
+          color: '#B8FF3B',
+          background: 'rgba(184, 255, 59, 0.1)',
+          border: '1px solid rgba(184, 255, 59, 0.25)',
+          padding: '4px 10px',
+          borderRadius: '999px'
+        }}>
+          <ShieldCheck size={12} /> {crmHost ? 'CRM Admin Access' : 'Member Access'}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 800, fontSize: '24px', letterSpacing: '-0.03em', marginBottom: '6px' }}>
+        <span style={{ width: '10px', height: '10px', borderRadius: '999px', background: '#B8FF3B', boxShadow: '0 0 14px #B8FF3B' }} />
+        {crmHost ? 'ToolsBar CRM' : 'ToolsBar.in'}
+      </div>
+      <p style={{ fontSize: '13.5px', color: '#9CA39C', marginBottom: '24px', textAlign: 'center' }}>{subtitle}</p>
+
+      {children}
+    </div>
+  );
+}
 
 export function LoginPage() {
   const { isClerkEnabled, login } = useAuth();
@@ -10,51 +86,83 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const navigate = useNavigate();
+  const crmHost = isCrmHost();
 
   const handleLocal = async (e) => {
     e.preventDefault();
     setErr('');
     try {
       const res = await login(email, password);
-      navigate(['SUPER_ADMIN', 'ADMIN'].includes(res.user.role) ? '/admin' : '/members-dashboard');
+      const isAdminRole = ['SUPER_ADMIN', 'ADMIN'].includes(res.user.role);
+      if (crmHost) {
+        navigate(isAdminRole ? '/admin' : '/members-dashboard');
+      } else {
+        navigate(isAdminRole ? '/members-dashboard' : '/members-dashboard');
+      }
     } catch (e2) {
       setErr(e2.response?.data?.error || 'Login failed');
     }
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #130e24 0%, #2e1065 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#fff', fontWeight: 800, fontSize: '22px', marginBottom: '24px' }}>
-        <Sparkles size={22} color="#a78bfa" /> Toolsbar CMS
-      </div>
-
+    <AuthShell subtitle={crmHost ? 'Sign in to ToolsBar Admin CRM & Update Panels' : 'Sign in to launch your 55+ SEO & AI tools'}>
       {isClerkEnabled ? (
-        <SignIn routing="path" path="/login" signUpUrl="/register" fallbackRedirectUrl="/members-dashboard" />
+        <SignIn
+          routing="path"
+          path="/login"
+          signUpUrl="/register"
+          fallbackRedirectUrl={crmHost ? '/admin' : '/members-dashboard'}
+          appearance={clerkAppearance}
+        />
       ) : (
-        <div className="saas-card" style={{ width: '100%', maxWidth: '410px', padding: '30px' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Sign In (Preview Mode)</h2>
-          <p style={{ fontSize: '12.5px', color: '#6b7280', marginBottom: '18px' }}>
-            Add <code>VITE_CLERK_PUBLISHABLE_KEY</code> in <code>frontend/.env</code> to activate Clerk Auth.
+        <div style={{
+          width: '100%',
+          maxWidth: '410px',
+          padding: '28px',
+          background: '#131513',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: '20px',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.55)'
+        }}>
+          <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px', color: '#FFFFFF' }}>Sign In</h2>
+          <p style={{ fontSize: '12.5px', color: '#9CA39C', marginBottom: '18px' }}>
+            Enter your account credentials to continue.
           </p>
           {err && (
-            <div style={{ background: '#fef2f2', color: '#dc2626', padding: '9px 12px', borderRadius: '8px', fontSize: '12.5px', marginBottom: '14px', display: 'flex', gap: '6px', alignItems: 'center' }}>
+            <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#FCA5A5', padding: '10px 12px', borderRadius: '10px', fontSize: '12.5px', marginBottom: '14px', display: 'flex', gap: '6px', alignItems: 'center' }}>
               <AlertCircle size={15} /> {err}
             </div>
           )}
           <form onSubmit={handleLocal} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <input className="input" type="email" required placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-            <input className="input" type="password" required placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
-            <button type="submit" className="btn btn-primary">Sign In</button>
+            <input
+              style={{ background: '#0A0B0A', border: '1px solid rgba(255,255,255,0.12)', color: '#FFFFFF', borderRadius: '12px', padding: '11px 14px', fontSize: '14px', outline: 'none' }}
+              type="email"
+              required
+              placeholder="Email address"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+            />
+            <input
+              style={{ background: '#0A0B0A', border: '1px solid rgba(255,255,255,0.12)', color: '#FFFFFF', borderRadius: '12px', padding: '11px 14px', fontSize: '14px', outline: 'none' }}
+              type="password"
+              required
+              placeholder="Password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+            />
+            <button
+              type="submit"
+              style={{ marginTop: '4px', background: '#B8FF3B', color: '#0A0B0A', border: 'none', borderRadius: '999px', padding: '12px 18px', fontWeight: 800, fontSize: '14px', cursor: 'pointer' }}
+            >
+              Sign In
+            </button>
           </form>
-          <div style={{ marginTop: '16px', fontSize: '13px', textAlign: 'center', color: '#6b7280' }}>
-            New here? <Link to="/register" style={{ color: '#7c3aed', fontWeight: 600 }}>Create account</Link>
-          </div>
-          <div style={{ marginTop: '14px', padding: '10px', background: '#f9fafb', borderRadius: '8px', fontSize: '11.5px', color: '#6b7280' }}>
-            Seeded Admin: <code>admin@toolsbar.com</code> / <code>Admin@12345</code>
+          <div style={{ marginTop: '16px', fontSize: '13px', textAlign: 'center', color: '#9CA39C' }}>
+            New here? <Link to="/register" style={{ color: '#B8FF3B', fontWeight: 700, textDecoration: 'none' }}>Create account</Link>
           </div>
         </div>
       )}
-    </div>
+    </AuthShell>
   );
 }
 
@@ -65,6 +173,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const navigate = useNavigate();
+  const crmHost = isCrmHost();
 
   const handleLocal = async (e) => {
     e.preventDefault();
@@ -78,31 +187,67 @@ export function RegisterPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #130e24 0%, #2e1065 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#fff', fontWeight: 800, fontSize: '22px', marginBottom: '24px' }}>
-        <Sparkles size={22} color="#a78bfa" /> Toolsbar CMS
-      </div>
-
+    <AuthShell subtitle="Create your ToolsBar.in account to unlock memberships & tools">
       {isClerkEnabled ? (
-        <SignUp routing="path" path="/register" signInUrl="/login" fallbackRedirectUrl="/members-dashboard" />
+        <SignUp
+          routing="path"
+          path="/register"
+          signInUrl="/login"
+          fallbackRedirectUrl={crmHost ? '/admin' : '/members-dashboard'}
+          appearance={clerkAppearance}
+        />
       ) : (
-        <div className="saas-card" style={{ width: '100%', maxWidth: '410px', padding: '30px' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Create Account</h2>
-          <p style={{ fontSize: '12.5px', color: '#6b7280', marginBottom: '18px' }}>Join Toolsbar to access memberships & tools.</p>
+        <div style={{
+          width: '100%',
+          maxWidth: '410px',
+          padding: '28px',
+          background: '#131513',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: '20px',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.55)'
+        }}>
+          <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px', color: '#FFFFFF' }}>Create Account</h2>
+          <p style={{ fontSize: '12.5px', color: '#9CA39C', marginBottom: '18px' }}>Join ToolsBar.in to access memberships &amp; tools.</p>
           {err && (
-            <div style={{ background: '#fef2f2', color: '#dc2626', padding: '9px 12px', borderRadius: '8px', fontSize: '12.5px', marginBottom: '14px' }}>{err}</div>
+            <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#FCA5A5', padding: '10px 12px', borderRadius: '10px', fontSize: '12.5px', marginBottom: '14px' }}>{err}</div>
           )}
           <form onSubmit={handleLocal} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <input className="input" required placeholder="Full Name" value={name} onChange={e => setName(e.target.value)} />
-            <input className="input" type="email" required placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-            <input className="input" type="password" required minLength={6} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
-            <button type="submit" className="btn btn-primary">Create Account</button>
+            <input
+              style={{ background: '#0A0B0A', border: '1px solid rgba(255,255,255,0.12)', color: '#FFFFFF', borderRadius: '12px', padding: '11px 14px', fontSize: '14px', outline: 'none' }}
+              required
+              placeholder="Full Name"
+              value={name}
+              onChange={e => setName(e.target.value)}
+            />
+            <input
+              style={{ background: '#0A0B0A', border: '1px solid rgba(255,255,255,0.12)', color: '#FFFFFF', borderRadius: '12px', padding: '11px 14px', fontSize: '14px', outline: 'none' }}
+              type="email"
+              required
+              placeholder="Email address"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+            />
+            <input
+              style={{ background: '#0A0B0A', border: '1px solid rgba(255,255,255,0.12)', color: '#FFFFFF', borderRadius: '12px', padding: '11px 14px', fontSize: '14px', outline: 'none' }}
+              type="password"
+              required
+              minLength={6}
+              placeholder="Password (min 6 chars)"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+            />
+            <button
+              type="submit"
+              style={{ marginTop: '4px', background: '#B8FF3B', color: '#0A0B0A', border: 'none', borderRadius: '999px', padding: '12px 18px', fontWeight: 800, fontSize: '14px', cursor: 'pointer' }}
+            >
+              Create Account
+            </button>
           </form>
-          <div style={{ marginTop: '16px', fontSize: '13px', textAlign: 'center', color: '#6b7280' }}>
-            Already have an account? <Link to="/login" style={{ color: '#7c3aed', fontWeight: 600 }}>Sign in</Link>
+          <div style={{ marginTop: '16px', fontSize: '13px', textAlign: 'center', color: '#9CA39C' }}>
+            Already have an account? <Link to="/login" style={{ color: '#B8FF3B', fontWeight: 700, textDecoration: 'none' }}>Sign in</Link>
           </div>
         </div>
       )}
-    </div>
+    </AuthShell>
   );
 }
