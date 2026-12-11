@@ -28,11 +28,27 @@ export default function MembersDashboard() {
   });
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
-  const [extActive, setExtActive] = useState(false);
-  const [authToken, setAuthToken] = useState('');
+  const [extActive, setExtActive] = useState(() =>
+    typeof document !== 'undefined' &&
+    (document.body?.getAttribute('toolsbar') === 'active' ||
+      document.documentElement?.getAttribute('data-toolsbar-extension') === 'active')
+  );
+  const [authToken, setAuthToken] = useState(() => {
+    try { return localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || ''; } catch { return ''; }
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [crmProducts, setCrmProducts] = useState([]);
-  const [activeSubs, setActiveSubs] = useState([]);
+  const [crmProducts, setCrmProducts] = useState(() => {
+    try {
+      const c = sessionStorage.getItem('toolsbar_member_tools_cache');
+      return c ? JSON.parse(c).crmProducts || [] : [];
+    } catch { return []; }
+  });
+  const [activeSubs, setActiveSubs] = useState(() => {
+    try {
+      const c = sessionStorage.getItem('toolsbar_member_tools_cache');
+      return c ? JSON.parse(c).activeSubs || [] : [];
+    } catch { return []; }
+  });
   const [upgradingId, setUpgradingId] = useState(null);
   const [loading, setLoading] = useState(() => !sessionStorage.getItem('toolsbar_member_tools_cache'));
 
@@ -61,9 +77,16 @@ export default function MembersDashboard() {
     const fetchTools = async (showSpinner = false) => {
       if (showSpinner) setLoading(true);
       try {
+        // Refresh token in parallel without blocking API fetches
         if (clerkAuth?.getToken) {
-          const t = await clerkAuth.getToken();
-          if (t) setAuthToken(t);
+          clerkAuth.getToken()
+            .then(t => {
+              if (t) {
+                setAuthToken(t);
+                try { localStorage.setItem('toolsbar_clerk_token', t); } catch {}
+              }
+            })
+            .catch(() => {});
         } else {
           setAuthToken(localStorage.getItem('toolsbar_token') || '');
         }
@@ -75,23 +98,18 @@ export default function MembersDashboard() {
         ]);
         const nextTools = res.data.tools || [];
         const nextStats = res.data.stats || { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 };
+        const nextProducts = prodRes.data?.products || [];
+        const nextActiveSubs = (portalRes.data?.subscriptions || []).filter(s => s.status === 'ACTIVE');
         setTools(nextTools);
         setStats(nextStats);
-        setCrmProducts(prodRes.data?.products || []);
-        setActiveSubs((portalRes.data?.subscriptions || []).filter(s => s.status === 'ACTIVE'));
+        setCrmProducts(nextProducts);
+        setActiveSubs(nextActiveSubs);
         try {
-          sessionStorage.setItem('toolsbar_member_tools_cache', JSON.stringify({ tools: nextTools, stats: nextStats }));
+          sessionStorage.setItem(
+            'toolsbar_member_tools_cache',
+            JSON.stringify({ tools: nextTools, stats: nextStats, crmProducts: nextProducts, activeSubs: nextActiveSubs })
+          );
         } catch {}
-        // Prefetch unlocked CRM Product Pages so clicking ACCESS NOW opens instantaneously
-        nextTools.forEach(t => {
-          if (t.unlocked && t.source === 'CRM_PAGE' && t.slug) {
-            api.get(`/client/pages/${t.slug}`)
-              .then(pRes => {
-                try { sessionStorage.setItem(`toolsbar_page_${t.slug}`, JSON.stringify(pRes.data.resource)); } catch {}
-              })
-              .catch(() => {});
-          }
-        });
         if (verRes.data?.version) lastVersion = verRes.data.version;
       } finally {
         if (showSpinner) setLoading(false);
@@ -237,7 +255,7 @@ export default function MembersDashboard() {
           {!extActive && (
             <div style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '14px', padding: '14px 18px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div style={{ fontSize: '13px', color: '#fcd34d' }}>
-                <strong>ToolsBar Chrome Extension not detected.</strong> Enable Developer Mode in <code>chrome://extensions</code> and Load Unpacked <code>toolsbar-cms/extension</code> for 1-click session launch.
+                <strong>ToolsBar Chrome Extension not detected on toolsbar.in.</strong> If already installed, click <strong>Reload (↻)</strong> in <code>chrome://extensions</code> (v2.2.1+) or Load Unpacked <code>toolsbar-cms/extension</code>.
               </div>
               {isAdmin && (
                 isPublicHost()
@@ -344,6 +362,15 @@ export default function MembersDashboard() {
                     ) : t.source === 'CRM_PAGE' && t.accessUrl ? (
                       <Link
                         to={t.accessUrl}
+                        onMouseEnter={() => {
+                          if (t.slug && !sessionStorage.getItem(`toolsbar_page_${t.slug}`)) {
+                            api.get(`/client/pages/${t.slug}`)
+                              .then(pRes => {
+                                try { sessionStorage.setItem(`toolsbar_page_${t.slug}`, JSON.stringify(pRes.data.resource)); } catch {}
+                              })
+                              .catch(() => {});
+                          }
+                        }}
                         className="tb-md-btn-lime"
                         style={{ width: '100%' }}
                       >

@@ -1,7 +1,7 @@
 export const MANIFEST_CODE = `{
   "name": "ToolsBar",
   "description": "ToolsBar — Official 1-click session extension for ToolsBar.in & Members Dashboard.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "manifest_version": 3,
   "action": { "default_title": "ToolsBar Extension" },
   "background": { "service_worker": "./src/bg.js" },

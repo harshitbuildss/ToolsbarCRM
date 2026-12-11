@@ -51,15 +51,16 @@ export default function ProtectedPageView() {
       if (e.data?.type === 'TOOLSBAR_ACCESS_TOOL' && e.data?.productName) {
         const el = document.getElementById('toolsbar-parent-bridge-btn');
         if (!el) return;
-        let freshToken = '';
-        try {
-          if (window.Clerk?.session?.getToken) {
+        let freshToken = localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || '';
+        if (!freshToken && window.Clerk?.session?.getToken) {
+          try {
             freshToken = (await window.Clerk.session.getToken()) || '';
             if (freshToken) localStorage.setItem('toolsbar_clerk_token', freshToken);
-          }
-        } catch {}
-        if (!freshToken) {
-          freshToken = localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || '';
+          } catch {}
+        } else if (window.Clerk?.session?.getToken) {
+          window.Clerk.session.getToken()
+            .then(t => { if (t) localStorage.setItem('toolsbar_clerk_token', t); })
+            .catch(() => {});
         }
         el.setAttribute('data-productname', e.data.productName);
         el.setAttribute('data-token', freshToken);

@@ -10,18 +10,85 @@ const clerkAppearance = {
     colorPrimary: '#B8FF3B',
     colorBackground: '#131513',
     colorText: '#FFFFFF',
-    colorTextSecondary: '#9CA39C',
+    colorTextSecondary: '#A1AA9F',
     colorInputBackground: '#0A0B0A',
     colorInputText: '#FFFFFF',
+    colorNeutral: '#FFFFFF',
     borderRadius: '14px'
   },
   elements: {
+    rootBox: {
+      width: '100%',
+      display: 'flex',
+      justifyContent: 'center'
+    },
     card: {
-      border: '1px solid rgba(255,255,255,0.1)',
-      boxShadow: '0 24px 60px rgba(0,0,0,0.55)'
+      backgroundColor: '#131513',
+      border: '1px solid rgba(255,255,255,0.12)',
+      boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
+      color: '#FFFFFF'
+    },
+    headerTitle: {
+      color: '#FFFFFF',
+      fontWeight: 800
+    },
+    headerSubtitle: {
+      color: '#A1AA9F'
+    },
+    identityPreviewText: {
+      color: '#FFFFFF'
+    },
+    identityPreviewEditButton: {
+      color: '#B8FF3B'
+    },
+    formFieldLabel: {
+      color: '#E5E7EB',
+      fontWeight: 600
+    },
+    formFieldInput: {
+      backgroundColor: '#0A0B0A',
+      color: '#FFFFFF',
+      border: '1px solid rgba(255,255,255,0.18)'
+    },
+    formFieldInputShowPasswordButton: {
+      color: '#A1AA9F'
+    },
+    formFieldAction: {
+      color: '#B8FF3B'
     },
     formButtonPrimary: {
+      backgroundColor: '#B8FF3B',
       color: '#0A0B0A',
+      fontWeight: 800
+    },
+    alternativeMethodsBlockButton: {
+      backgroundColor: '#0A0B0A',
+      color: '#FFFFFF',
+      border: '1px solid rgba(255,255,255,0.16)'
+    },
+    socialButtonsBlockButton: {
+      backgroundColor: '#0A0B0A',
+      color: '#FFFFFF',
+      border: '1px solid rgba(255,255,255,0.16)'
+    },
+    socialButtonsBlockButtonText: {
+      color: '#FFFFFF'
+    },
+    dividerLine: {
+      backgroundColor: 'rgba(255,255,255,0.12)'
+    },
+    dividerText: {
+      color: '#A1AA9F'
+    },
+    footer: {
+      background: '#131513',
+      borderTop: '1px solid rgba(255,255,255,0.08)'
+    },
+    footerActionText: {
+      color: '#A1AA9F'
+    },
+    footerActionLink: {
+      color: '#B8FF3B',
       fontWeight: 700
     }
   }
@@ -74,6 +141,15 @@ function AuthShell({ children, subtitle }) {
         {crmHost ? 'ToolsBar CRM' : 'ToolsBar.in'}
       </div>
       <p style={{ fontSize: '13.5px', color: '#9CA39C', marginBottom: '24px', textAlign: 'center' }}>{subtitle}</p>
+      <style>{`
+        .cl-card, .cl-cardBox { background: #131513 !important; color: #FFFFFF !important; }
+        .cl-headerTitle, .cl-identityPreviewText, .cl-socialButtonsBlockButtonText { color: #FFFFFF !important; }
+        .cl-headerSubtitle, .cl-footerActionText, .cl-dividerText { color: #A1AA9F !important; }
+        .cl-formFieldLabel { color: #E5E7EB !important; }
+        .cl-formFieldInput { background: #0A0B0A !important; color: #FFFFFF !important; border-color: rgba(255,255,255,0.18) !important; }
+        .cl-formFieldInput::placeholder { color: #6E736E !important; }
+        .cl-footer { background: #131513 !important; }
+      `}</style>
 
       {children}
     </div>
