@@ -149,7 +149,7 @@ export const getMemberTools = async (req, res) => {
       ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 }).lean(),
       ToolSession.find({ isActive: true }).select('-sessionData').populate('linkedProducts', 'title').sort({ productName: 1 }).lean(),
       CloudTool.find({ isActive: true }).select('-cookieData').populate('linkedProducts', 'title').sort({ displayName: 1 }).lean(),
-      Product.find({ isActive: true }).select('title protectedResources isBundle bundledProducts').lean()
+      Product.find({ isActive: true }).select('title description price billingCycle protectedResources isBundle bundledProducts features').lean()
     ]);
 
     // Expand active product IDs (including bundled products) & unlocked resource IDs
@@ -241,6 +241,8 @@ export const getMemberTools = async (req, res) => {
 
     res.json({
       tools,
+      products: allProducts,
+      activeSubscriptions: activeSubs,
       stats: {
         activeSubscriptions: activeSubs.length,
         unlockedTools: tools.filter(t => t.unlocked).length,

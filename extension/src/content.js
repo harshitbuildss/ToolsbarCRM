@@ -16,6 +16,10 @@
     document.addEventListener("DOMContentLoaded", activate);
   }
 
+  window.addEventListener("message", (ev) => {
+    if (ev.data?.type === "TOOLSBAR_PING") activate();
+  });
+
   // Re-ensure attribute stays set on SPA route transitions
   const observer = new MutationObserver(() => {
     if (document.body && document.body.getAttribute("toolsbar") !== "active") {

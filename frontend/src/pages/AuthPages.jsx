@@ -46,9 +46,16 @@ const clerkAppearance = {
       fontWeight: 600
     },
     formFieldInput: {
-      backgroundColor: '#0A0B0A',
+      backgroundColor: '#141714',
       color: '#FFFFFF',
-      border: '1px solid rgba(255,255,255,0.18)'
+      border: '1px solid rgba(255,255,255,0.24)'
+    },
+    otpCodeFieldInput: {
+      backgroundColor: '#141714',
+      color: '#FFFFFF',
+      border: '1px solid rgba(255,255,255,0.28)',
+      fontSize: '18px',
+      fontWeight: 800
     },
     formFieldInputShowPasswordButton: {
       color: '#A1AA9F'
@@ -144,10 +151,32 @@ function AuthShell({ children, subtitle }) {
       <style>{`
         .cl-card, .cl-cardBox { background: #131513 !important; color: #FFFFFF !important; }
         .cl-headerTitle, .cl-identityPreviewText, .cl-socialButtonsBlockButtonText { color: #FFFFFF !important; }
-        .cl-headerSubtitle, .cl-footerActionText, .cl-dividerText { color: #A1AA9F !important; }
+        .cl-headerSubtitle, .cl-footerActionText, .cl-dividerText, .cl-formFieldHintText { color: #A1AA9F !important; }
         .cl-formFieldLabel { color: #E5E7EB !important; }
-        .cl-formFieldInput { background: #0A0B0A !important; color: #FFFFFF !important; border-color: rgba(255,255,255,0.18) !important; }
-        .cl-formFieldInput::placeholder { color: #6E736E !important; }
+        .cl-formFieldInput,
+        .cl-otpCodeFieldInput,
+        .cl-otpCodeFieldInputs input,
+        .cl-card input,
+        .cl-rootBox input {
+          background-color: #141714 !important;
+          color: #FFFFFF !important;
+          -webkit-text-fill-color: #FFFFFF !important;
+          caret-color: #B8FF3B !important;
+          border: 1px solid rgba(255,255,255,0.28) !important;
+        }
+        .cl-otpCodeFieldInput,
+        .cl-otpCodeFieldInputs input {
+          font-size: 20px !important;
+          font-weight: 800 !important;
+        }
+        .cl-card input:-webkit-autofill,
+        .cl-card input:-webkit-autofill:focus {
+          -webkit-box-shadow: 0 0 0 1000px #141714 inset !important;
+          -webkit-text-fill-color: #FFFFFF !important;
+        }
+        .cl-formFieldInput::placeholder { color: #8A918A !important; opacity: 1 !important; }
+        .cl-formResendCodeLink, .cl-formFieldAction { color: #B8FF3B !important; }
+        .cl-formFieldErrorText, .cl-alertText { color: #FCA5A5 !important; }
         .cl-footer { background: #131513 !important; }
       `}</style>
 

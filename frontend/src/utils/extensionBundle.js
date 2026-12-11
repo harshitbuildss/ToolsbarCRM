@@ -41,6 +41,10 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
   if (document.body) activate();
   else document.addEventListener("DOMContentLoaded", activate);
 
+  window.addEventListener("message", (ev) => {
+    if (ev.data?.type === "TOOLSBAR_PING") activate();
+  });
+
   const observer = new MutationObserver(() => {
     if (document.body && document.body.getAttribute("toolsbar") !== "active") {
       document.body.setAttribute("toolsbar", "active");
