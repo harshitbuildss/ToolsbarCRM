@@ -436,9 +436,6 @@ export default function Storefront() {
                 <a href="#directory" className="tb-btn tb-btn-dark tb-btn-lg">
                   <Layers size={16} /> Tools Directory
                 </a>
-                <Link to="/download-extension" className="tb-btn tb-btn-dark tb-btn-lg">
-                  <Puzzle size={16} /> Extension v2.1
-                </Link>
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '12.5px', color: 'var(--tb-text-muted)' }}>
