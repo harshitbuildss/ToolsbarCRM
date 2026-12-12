@@ -346,7 +346,6 @@ export default function Storefront() {
             <a href="#directory" className="tb-nav-link">55+ Tools</a>
             <a href="#pricing" className="tb-nav-link">Pricing</a>
             <a href="#faq" className="tb-nav-link">FAQ</a>
-            <Link to="/download-extension" className="tb-nav-link">Extension</Link>
           </div>
 
           <div className="tb-nav-actions">
@@ -1332,7 +1331,6 @@ export default function Storefront() {
               <h4>Ecosystem</h4>
               <a href="#pricing">VIP All-Access Vault</a>
               <a href="#directory">55+ Tools Directory</a>
-              <Link to="/download-extension">Chrome Extension v2.1</Link>
               <Link to="/register">Affiliate &amp; Resellers</Link>
             </div>
 
