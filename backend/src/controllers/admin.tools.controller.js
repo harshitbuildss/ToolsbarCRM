@@ -3,6 +3,7 @@ import CloudTool from '../models/CloudTool.js';
 import Product from '../models/Product.js';
 import ProtectedResource from '../models/ProtectedResource.js';
 import Subscription from '../models/Subscription.js';
+import SiteSettings from '../models/SiteSettings.js';
 import { encryptPayload, decryptPayload } from '../utils/crypto.js';
 import { logActivity } from '../utils/logger.js';
 
@@ -238,11 +239,16 @@ export const getMemberTools = async (req, res) => {
       .filter(t => t.unlocked);
 
     const tools = [...crmTools, ...sessionTools, ...cloudTools];
+    const settings = await SiteSettings.findOne({ key: 'global' })
+      .select('universalQrUrl universalUpiId')
+      .lean();
 
     res.json({
       tools,
       products: allProducts,
       activeSubscriptions: activeSubs,
+      universalQrUrl: settings?.universalQrUrl || '',
+      universalUpiId: settings?.universalUpiId || '',
       stats: {
         activeSubscriptions: activeSubs.length,
         unlockedTools: tools.filter(t => t.unlocked).length,

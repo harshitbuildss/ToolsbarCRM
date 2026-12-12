@@ -4,6 +4,7 @@ import { UserButton, useAuth as useClerkAuth } from '@clerk/react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { getCrmHref, isPublicHost } from '../utils/domains';
+import PaymentSlideTray from '../components/PaymentSlideTray';
 import {
   Search, Sparkles, ShieldCheck, ExternalLink, Lock,
   CheckCircle2, Menu, X, LayoutGrid, KeyRound, CreditCard, LogOut
@@ -50,6 +51,13 @@ export default function MembersDashboard() {
     } catch { return []; }
   });
   const [upgradingId, setUpgradingId] = useState(null);
+  const [universalQrUrl, setUniversalQrUrl] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('toolsbar_member_tools_cache') || '{}').universalQrUrl || ''; } catch { return ''; }
+  });
+  const [universalUpiId, setUniversalUpiId] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('toolsbar_member_tools_cache') || '{}').universalUpiId || ''; } catch { return ''; }
+  });
+  const [trayItem, setTrayItem] = useState(null);
   const [loading, setLoading] = useState(() => !sessionStorage.getItem('toolsbar_member_tools_cache'));
 
   useEffect(() => {
@@ -105,14 +113,25 @@ export default function MembersDashboard() {
         const nextStats = res.data.stats || { activeSubscriptions: 0, unlockedTools: 0, totalTools: 0 };
         const nextProducts = res.data.products || [];
         const nextActiveSubs = (res.data.activeSubscriptions || []).filter(s => s.status === 'ACTIVE');
+        const nextQr = res.data.universalQrUrl || '';
+        const nextUpi = res.data.universalUpiId || '';
         setTools(nextTools);
         setStats(nextStats);
         setCrmProducts(nextProducts);
         setActiveSubs(nextActiveSubs);
+        setUniversalQrUrl(nextQr);
+        setUniversalUpiId(nextUpi);
         try {
           sessionStorage.setItem(
             'toolsbar_member_tools_cache',
-            JSON.stringify({ tools: nextTools, stats: nextStats, crmProducts: nextProducts, activeSubs: nextActiveSubs })
+            JSON.stringify({
+              tools: nextTools,
+              stats: nextStats,
+              crmProducts: nextProducts,
+              activeSubs: nextActiveSubs,
+              universalQrUrl: nextQr,
+              universalUpiId: nextUpi
+            })
           );
         } catch {}
         // Prefetch up to 3 unlocked CRM Product Pages silently after paint for 0ms 1-click open
@@ -403,9 +422,32 @@ export default function MembersDashboard() {
                       </button>
                     )
                   ) : (
-                    <Link to="/store" className="btn btn-outline btn-sm" style={{ width: '100%', background: '#131513', borderColor: 'rgba(255,255,255,0.12)', color: '#e4e4e7' }}>
-                      Upgrade to Unlock
-                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const matched = crmProducts.find(p =>
+                          p.slug === t.slug || (p.title || '').toLowerCase().includes((t.title || '').toLowerCase())
+                        ) || crmProducts[0];
+                        setTrayItem({
+                          productId: matched?._id,
+                          title: t.title,
+                          category: t.category || 'Cloud Tool',
+                          isBundle: Boolean(matched?.isBundle),
+                          description: t.description || matched?.description || 'Unlock instant 1-click access.',
+                          price: Number(matched?.price ?? 399),
+                          finalPrice: Number(matched?.price ?? 399),
+                          currency: matched?.currency || 'INR',
+                          billingInterval: matched?.billingInterval || 'MONTH',
+                          features: matched?.features || [`Instant access to ${t.title}`],
+                          paymentLink: matched?.paymentLink || '',
+                          customQrCodeUrl: matched?.customQrCodeUrl || ''
+                        });
+                      }}
+                      className="tb-md-btn-lime"
+                      style={{ width: '100%' }}
+                    >
+                      Buy Now / Unlock
+                    </button>
                   )}
                 </div>
               ))}
@@ -491,22 +533,26 @@ export default function MembersDashboard() {
                         <button
                           type="button"
                           disabled={upgradingId === p._id}
-                          onClick={async () => {
-                            setUpgradingId(p._id);
-                            try {
-                              await api.post('/client/checkout', { productId: p._id, paymentMethod: 'razorpay' });
-                              try { new BroadcastChannel('toolsbar_sync').postMessage('subscribed'); } catch {}
-                              window.location.reload();
-                            } catch (err) {
-                              alert(err.response?.data?.error || 'Could not complete upgrade.');
-                            } finally {
-                              setUpgradingId(null);
-                            }
-                          }}
+                          onClick={() => setTrayItem({
+                            productId: p._id,
+                            title: p.title,
+                            category: p.category,
+                            isBundle: Boolean(p.isBundle),
+                            description: p.description,
+                            price: Number(p.price || 0),
+                            finalPrice: Number(p.price || 0),
+                            currency: p.currency || 'INR',
+                            billingInterval: p.billingInterval || 'MONTH',
+                            features: p.features || [],
+                            bundledProducts: p.bundledProducts || [],
+                            protectedResources: p.protectedResources || [],
+                            paymentLink: p.paymentLink || '',
+                            customQrCodeUrl: p.customQrCodeUrl || ''
+                          })}
                           className="tb-md-btn-lime"
                           style={{ width: '100%' }}
                         >
-                          {upgradingId === p._id ? 'Activating...' : 'Activate Package'}
+                          {upgradingId === p._id ? 'Activating...' : 'Buy Now'}
                         </button>
                       )}
                     </div>
@@ -547,6 +593,28 @@ export default function MembersDashboard() {
           </div>
         </div>
       )}
+
+      <PaymentSlideTray
+        open={Boolean(trayItem)}
+        item={trayItem}
+        universalQrUrl={universalQrUrl}
+        universalUpiId={universalUpiId}
+        checkingOut={Boolean(trayItem?.productId && upgradingId === trayItem.productId)}
+        onInstantCheckout={async (productId) => {
+          setUpgradingId(productId);
+          try {
+            await api.post('/client/checkout', { productId, paymentMethod: 'razorpay' });
+            try { new BroadcastChannel('toolsbar_sync').postMessage('subscribed'); } catch {}
+            window.location.reload();
+          } catch (err) {
+            alert(err.response?.data?.error || 'Could not complete upgrade.');
+          } finally {
+            setUpgradingId(null);
+          }
+        }}
+        onClose={() => setTrayItem(null)}
+        user={user}
+      />
     </div>
   );
 }

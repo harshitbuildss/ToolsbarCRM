@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { getCrmHref, isPublicHost } from '../utils/domains';
+import PaymentSlideTray from '../components/PaymentSlideTray';
 import {
   FALLBACK_PRODUCTS,
   FAQS,
@@ -36,6 +37,9 @@ const USD_RATE = 84;
 
 export default function Storefront() {
   const [products, setProducts] = useState(FALLBACK_PRODUCTS);
+  const [universalQrUrl, setUniversalQrUrl] = useState('');
+  const [universalUpiId, setUniversalUpiId] = useState('');
+  const [trayItem, setTrayItem] = useState(null);
   const [currency, setCurrency] = useState('INR');
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -78,6 +82,12 @@ export default function Storefront() {
         .then((res) => {
           if (Array.isArray(res.data?.products) && res.data.products.length > 0) {
             setProducts(res.data.products);
+          }
+          if (res.data?.universalQrUrl !== undefined) {
+            setUniversalQrUrl(res.data.universalQrUrl || '');
+          }
+          if (res.data?.universalUpiId !== undefined) {
+            setUniversalUpiId(res.data.universalUpiId || '');
           }
         })
         .catch(() => {});
@@ -154,6 +164,58 @@ export default function Storefront() {
         });
       }
     }
+  };
+
+  const openBuyTrayForProduct = (p) => {
+    const originalInr = Number(p.price || 0);
+    const finalInr = getDiscountedPrice(originalInr);
+    setTrayItem({
+      productId: p._id,
+      title: p.title,
+      category: p.category,
+      isBundle: Boolean(p.isBundle),
+      description: p.description,
+      price: originalInr,
+      finalPrice: finalInr,
+      hasDiscount: Boolean(appliedCoupon && finalInr < originalInr),
+      originalPriceFormatted: formatMoney(originalInr),
+      currency: p.currency || 'INR',
+      billingInterval: p.billingInterval || 'MONTH',
+      features: p.features || [],
+      bundledProducts: p.bundledProducts || [],
+      protectedResources: p.protectedResources || [],
+      paymentLink: p.paymentLink || '',
+      customQrCodeUrl: p.customQrCodeUrl || ''
+    });
+  };
+
+  const openBuyTrayForTool = (tool) => {
+    const q = (tool.name || '').toLowerCase();
+    const matched =
+      products.find((p) => p.slug === tool.id || (p.title || '').toLowerCase().includes(q)) ||
+      proCrmProduct;
+    const basePrice = Number(matched?.price ?? minCrmPrice);
+    const finalPrice = getDiscountedPrice(basePrice);
+    setTrayItem({
+      productId: matched?._id,
+      title: tool.name,
+      category: tool.category || 'Cloud Tool',
+      isBundle: false,
+      description: tool.description,
+      price: basePrice,
+      finalPrice,
+      hasDiscount: Boolean(appliedCoupon && finalPrice < basePrice),
+      originalPriceFormatted: formatMoney(basePrice),
+      currency: matched?.currency || 'INR',
+      billingInterval: matched?.billingInterval || 'MONTH',
+      features: [
+        `${tool.tag} (${tool.status})`,
+        `Retail value ${formatMoney(tool.retailPriceInr)}/mo`,
+        matched?.title ? `Included in ${matched.title}` : 'Instant 1-Click Extension & Cloud Access'
+      ],
+      paymentLink: matched?.paymentLink || '',
+      customQrCodeUrl: matched?.customQrCodeUrl || ''
+    });
   };
 
   const handleCheckout = async (productId) => {
@@ -824,13 +886,18 @@ export default function Storefront() {
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '12px', borderTop: '1px solid var(--tb-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--tb-border)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--tb-text-dim)' }}>
                     Retail: <span style={{ textDecoration: 'line-through' }}>{formatMoney(tool.retailPriceInr)}</span>
                   </span>
-                  <a href="#pricing" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--tb-lime)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    Access <ArrowRight size={12} />
-                  </a>
+                  <button
+                    type="button"
+                    onClick={() => openBuyTrayForTool(tool)}
+                    className="tb-btn tb-btn-lime tb-btn-sm"
+                    style={{ padding: '7px 14px', fontSize: '12px' }}
+                  >
+                    Buy Now <ArrowRight size={12} />
+                  </button>
                 </div>
               </div>
             ))}
@@ -901,71 +968,71 @@ export default function Storefront() {
               const originalInr = p.price;
               const finalInr = getDiscountedPrice(originalInr);
               const hasDiscount = appliedCoupon && finalInr < originalInr;
-              const intervalLabel = p.billingInterval === 'LIFETIME' ? 'one-time' : p.billingInterval.toLowerCase();
+              const intervalLabel = p.billingInterval === 'LIFETIME' ? 'one-time' : (p.billingInterval || 'month').toLowerCase();
+              const badgeLabel = p.isPopular
+                ? 'Most Popular'
+                : p.isBundle
+                  ? 'Bundle Package'
+                  : p.category || 'Membership';
+              const featureItems = p.features?.length > 0
+                ? p.features
+                : (p.bundledProducts?.length > 0
+                    ? p.bundledProducts.map((bp) => bp.title || bp.slug)
+                    : (p.protectedResources || []).map((r) => r.title || r.slug));
 
               return (
                 <div
                   key={p._id}
-                  className={`${p.isPopular ? 'tb-card-featured' : 'tb-card'} tb-reveal`}
-                  style={{ padding: '28px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  className={`tb-ref-plan-card ${p.isPopular ? 'popular' : ''} tb-reveal`}
                 >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                      <h3 style={{ fontSize: '20px', fontWeight: 800 }}>{p.title}</h3>
-                      {p.isPopular && (
-                        <span style={{ background: 'var(--tb-lime)', color: '#0A0B0A', fontSize: '11px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px' }}>
-                          Most Popular
-                        </span>
-                      )}
-                    </div>
-
-                    <p style={{ fontSize: '13.5px', color: 'var(--tb-text-muted)', lineHeight: 1.55, minHeight: '42px', marginBottom: '18px' }}>
-                      {p.description}
-                    </p>
-
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '22px' }}>
-                      <span style={{ fontSize: '38px', fontWeight: 800, letterSpacing: '-0.03em' }}>
-                        {formatMoney(finalInr)}
-                      </span>
+                  <div className="tb-ref-plan-top">
+                    <span className="tb-ref-plan-pill">{badgeLabel}</span>
+                    <div className="tb-ref-plan-price-row">
+                      <span className="tb-ref-plan-price">{formatMoney(finalInr)}</span>
                       {hasDiscount && (
-                        <span style={{ fontSize: '17px', color: 'var(--tb-text-dim)', textDecoration: 'line-through' }}>
+                        <span style={{ fontSize: '16px', color: 'var(--tb-text-dim)', textDecoration: 'line-through' }}>
                           {formatMoney(originalInr)}
                         </span>
                       )}
-                      <span style={{ fontSize: '13.5px', color: 'var(--tb-text-muted)', fontWeight: 600 }}>
-                        / {intervalLabel}
-                      </span>
+                      <span className="tb-ref-plan-interval">/{intervalLabel}</span>
                     </div>
+                  </div>
 
-                    <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '26px' }}>
-                      {(p.features?.length > 0
-                        ? p.features
-                        : (p.protectedResources || []).map((r) => r.title || r.slug)
-                      ).map((feat, i) => (
-                        <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: 'var(--tb-white)' }}>
-                          <CheckCircle2 size={15} color="#B8FF3B" style={{ flexShrink: 0 }} />
+                  <div className="tb-ref-plan-body">
+                    <h3 className="tb-ref-plan-title">{p.title}</h3>
+                    <p className="tb-ref-plan-sub">{p.description}</p>
+
+                    <button
+                      type="button"
+                      disabled={checkingOutId === p._id}
+                      onClick={() => openBuyTrayForProduct(p)}
+                      className={`tb-ref-plan-btn ${p.isPopular ? 'lime' : ''}`}
+                    >
+                      {checkingOutId === p._id ? 'Activating Access...' : 'Buy Now'}
+                      <ArrowRight size={15} />
+                    </button>
+
+                    <ul className="tb-ref-plan-list">
+                      {featureItems.map((feat, i) => (
+                        <li key={i}>
+                          <Check size={14} color="#B8FF3B" style={{ flexShrink: 0 }} />
                           <span>{feat}</span>
                         </li>
                       ))}
+                      {(p.bundledProducts || []).length > 0 && p.features?.length > 0 && (
+                        <li style={{ color: 'var(--tb-lime)' }}>
+                          <Check size={14} color="#B8FF3B" style={{ flexShrink: 0 }} />
+                          <span>Includes {p.bundledProducts.length} Bundled Tools</span>
+                        </li>
+                      )}
                       {(p.protectedResources || []).length > 0 && p.features?.length > 0 && (
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12.5px', color: 'var(--tb-lime)' }}>
-                          <CheckCircle2 size={14} color="#B8FF3B" style={{ flexShrink: 0 }} />
+                        <li style={{ color: 'var(--tb-lime)' }}>
+                          <Check size={14} color="#B8FF3B" style={{ flexShrink: 0 }} />
                           <span>Includes {p.protectedResources.length} CRM Protected Vaults</span>
                         </li>
                       )}
                     </ul>
                   </div>
-
-                  <button
-                    type="button"
-                    disabled={checkingOutId === p._id}
-                    onClick={() => handleCheckout(p._id)}
-                    className={`tb-btn tb-btn-lg ${p.isPopular ? 'tb-btn-lime' : 'tb-btn-dark'}`}
-                    style={{ width: '100%' }}
-                  >
-                    {checkingOutId === p._id ? 'Activating Access...' : user ? 'Subscribe & Unlock Now' : 'Get Instant Access'}
-                    <ArrowRight size={15} />
-                  </button>
                 </div>
               );
             })}
@@ -1339,6 +1406,18 @@ export default function Storefront() {
           </div>
         </div>
       )}
+      {/* 3D Liquid Glass Payment Slide-Tray */}
+      <PaymentSlideTray
+        open={Boolean(trayItem)}
+        item={trayItem}
+        universalQrUrl={universalQrUrl}
+        universalUpiId={universalUpiId}
+        formatPrice={formatMoney}
+        checkingOut={Boolean(trayItem?.productId && checkingOutId === trayItem.productId)}
+        onInstantCheckout={handleCheckout}
+        onClose={() => setTrayItem(null)}
+        user={user}
+      />
     </div>
   );
 }

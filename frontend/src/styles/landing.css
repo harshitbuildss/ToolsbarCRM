@@ -689,3 +689,162 @@
   .tb-currency-switch { display: none; }
   .tb-search-input { width: 100%; }
 }
+
+/* ---------- Reference Pricing Cards (3D Inset Header + Pill Buy Now) ---------- */
+.tb-ref-plan-card {
+  position: relative;
+  border-radius: 26px;
+  padding: 14px;
+  background: linear-gradient(165deg, rgba(24, 27, 24, 0.96), rgba(14, 16, 14, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 24px 50px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.tb-ref-plan-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(184, 255, 59, 0.28);
+  box-shadow:
+    0 30px 60px -16px rgba(0, 0, 0, 0.85),
+    0 0 36px -12px rgba(184, 255, 59, 0.16);
+}
+
+.tb-ref-plan-card.popular {
+  border-color: rgba(184, 255, 59, 0.38);
+  background: linear-gradient(165deg, rgba(28, 33, 25, 0.98), rgba(14, 17, 13, 0.99));
+}
+
+.tb-ref-plan-top {
+  border-radius: 18px;
+  padding: 20px 20px 22px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  margin-bottom: 16px;
+}
+
+.tb-ref-plan-card.popular .tb-ref-plan-top {
+  background: linear-gradient(145deg, rgba(184, 255, 59, 0.16), rgba(96, 165, 250, 0.08) 55%, rgba(255, 255, 255, 0.03));
+  border-color: rgba(184, 255, 59, 0.24);
+}
+
+.tb-ref-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F4F5F4;
+  margin-bottom: 18px;
+}
+
+.tb-ref-plan-card.popular .tb-ref-plan-pill {
+  background: rgba(184, 255, 59, 0.18);
+  border-color: rgba(184, 255, 59, 0.42);
+  color: #D7FF8C;
+}
+
+.tb-ref-plan-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tb-ref-plan-price {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  line-height: 1.05;
+}
+
+.tb-ref-plan-interval {
+  font-size: 14px;
+  font-weight: 600;
+  color: #A1A6A1;
+}
+
+.tb-ref-plan-body {
+  padding: 4px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.tb-ref-plan-title {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+
+.tb-ref-plan-sub {
+  font-size: 13px;
+  color: #9DA39D;
+  line-height: 1.5;
+  min-height: 38px;
+  margin-bottom: 16px;
+}
+
+.tb-ref-plan-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #272B27 0%, #141714 100%);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow:
+    0 12px 24px -10px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  margin-bottom: 18px;
+}
+
+.tb-ref-plan-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.tb-ref-plan-btn.lime {
+  background: linear-gradient(180deg, #C7FF5E 0%, #9EE823 100%);
+  color: #090B09;
+  border-color: rgba(215, 255, 140, 0.7);
+  box-shadow:
+    0 12px 26px -10px rgba(184, 255, 59, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.tb-ref-plan-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.tb-ref-plan-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: #E4E7E4;
+}

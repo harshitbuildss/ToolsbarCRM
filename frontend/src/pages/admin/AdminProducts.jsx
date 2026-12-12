@@ -14,7 +14,8 @@ export default function AdminProducts() {
     title: '', slug: '', description: '', category: 'Membership',
     price: 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
     trialDays: 0, featuresText: '', protectedResources: [],
-    isBundle: false, bundledProducts: [], isPopular: false
+    isBundle: false, bundledProducts: [], isPopular: false,
+    paymentLink: '', customQrCodeUrl: ''
   });
 
   const load = async () => {
@@ -39,7 +40,8 @@ export default function AdminProducts() {
       title: '', slug: '', description: '', category: asBundle ? 'Bundle Package' : 'Membership',
       price: asBundle ? 999 : 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
       trialDays: 0, featuresText: '', protectedResources: [],
-      isBundle: asBundle, bundledProducts: [], isPopular: false
+      isBundle: asBundle, bundledProducts: [], isPopular: false,
+      paymentLink: '', customQrCodeUrl: ''
     });
     setModalOpen(true);
   };
@@ -60,7 +62,9 @@ export default function AdminProducts() {
       protectedResources: (p.protectedResources || []).map(r => r._id || r),
       isBundle: Boolean(p.isBundle),
       bundledProducts: (p.bundledProducts || []).map(bp => bp._id || bp),
-      isPopular: Boolean(p.isPopular)
+      isPopular: Boolean(p.isPopular),
+      paymentLink: p.paymentLink || '',
+      customQrCodeUrl: p.customQrCodeUrl || ''
     });
     setModalOpen(true);
   };
@@ -242,6 +246,21 @@ export default function AdminProducts() {
                     </label>
                   ))}
                 </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input
+                  className="input"
+                  placeholder="Custom Payment Link (https://...)"
+                  value={form.paymentLink}
+                  onChange={e => setForm({ ...form, paymentLink: e.target.value })}
+                />
+                <input
+                  className="input"
+                  placeholder="Optional Item QR Image URL (falls back to Universal QR)"
+                  value={form.customQrCodeUrl}
+                  onChange={e => setForm({ ...form, customQrCodeUrl: e.target.value })}
+                />
               </div>
 
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>

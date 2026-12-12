@@ -13,6 +13,8 @@ const siteSettingsSchema = new mongoose.Schema({
   defaultAffiliateRate: { type: Number, default: 20 },
   defaultMemberMaxIps: { type: Number, default: 2, min: 1, max: 3 },
   dashboardIdleMinutes: { type: Number, default: 15, min: 5, max: 60 },
+  universalQrUrl: { type: String, default: '' },
+  universalUpiId: { type: String, trim: true, default: '' },
   blockedEmails: [{ type: String }],
   blockedIps: [{ type: String }]
 }, {

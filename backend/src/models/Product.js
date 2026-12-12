@@ -28,6 +28,8 @@ const productSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'ProtectedResource'
   }],
+  paymentLink: { type: String, trim: true, default: '' },
+  customQrCodeUrl: { type: String, trim: true, default: '' },
   isActive: { type: Boolean, default: true },
   isPopular: { type: Boolean, default: false },
   sortOrder: { type: Number, default: 0 }

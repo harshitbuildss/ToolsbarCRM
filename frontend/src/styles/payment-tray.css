@@ -1,0 +1,275 @@
+/* ---------- 3D Liquid Glass Payment Slide-Tray ---------- */
+.tb-liquid-tray-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 7, 6, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 14px;
+  animation: tbLiquidFadeIn 0.22s ease forwards;
+}
+
+@keyframes tbLiquidFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tb-liquid-tray {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 26px;
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: linear-gradient(155deg, rgba(32, 38, 33, 0.78), rgba(14, 17, 15, 0.88));
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    -20px 24px 60px rgba(0, 0, 0, 0.72),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(184, 255, 59, 0.12);
+  animation: tbLiquidSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tbLiquidSlideIn {
+  from { opacity: 0; transform: translateX(36px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.tb-liquid-tray-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at 15% 10%, rgba(184, 255, 59, 0.16), transparent 45%),
+              radial-gradient(circle at 85% 90%, rgba(96, 165, 250, 0.12), transparent 45%);
+}
+
+.tb-liquid-tray-head {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tb-liquid-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #D7FF8C;
+  background: rgba(184, 255, 59, 0.14);
+  border: 1px solid rgba(184, 255, 59, 0.32);
+  margin-bottom: 8px;
+}
+
+.tb-liquid-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+}
+
+.tb-liquid-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tb-liquid-price-box {
+  position: relative;
+  border-radius: 18px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.tb-liquid-price {
+  font-size: 32px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.03em;
+}
+
+.tb-liquid-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tb-liquid-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #A3ABA3;
+}
+
+.tb-liquid-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tb-liquid-features li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #E4E7E4;
+}
+
+.tb-liquid-qr-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.tb-liquid-qr-frame {
+  width: 116px;
+  height: 116px;
+  padding: 7px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  flex-shrink: 0;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.tb-liquid-qr-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.tb-liquid-qr-empty {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  color: #A3ABA3;
+  display: flex;
+  align-items: center;
+}
+
+.tb-liquid-upi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 255, 59, 0.3);
+  background: rgba(184, 255, 59, 0.1);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tb-liquid-actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.tb-liquid-btn-primary,
+.tb-liquid-btn-glass {
+  width: 100%;
+  height: 46px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.tb-liquid-btn-primary {
+  background: linear-gradient(180deg, #C7FF5E 0%, #9EE823 100%);
+  color: #090B09;
+  box-shadow:
+    0 14px 28px -10px rgba(184, 255, 59, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.tb-liquid-btn-glass {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.tb-liquid-btn-primary:hover,
+.tb-liquid-btn-glass:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.tb-liquid-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #8E948E;
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .tb-liquid-tray-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+  .tb-liquid-tray {
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: 22px;
+    padding: 18px;
+  }
+}

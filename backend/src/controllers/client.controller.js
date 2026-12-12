@@ -12,11 +12,21 @@ import { decryptPayload } from '../utils/crypto.js';
 
 export const getStorefrontProducts = async (req, res) => {
   try {
-    const products = await Product.find({ isActive: true })
-      .populate('protectedResources', 'title resourceType slug')
-      .populate('bundledProducts', 'title slug price currency')
-      .sort({ sortOrder: 1, price: 1 });
-    res.json({ products });
+    const [products, settings] = await Promise.all([
+      Product.find({ isActive: true })
+        .populate('protectedResources', 'title resourceType slug')
+        .populate('bundledProducts', 'title slug price currency paymentLink customQrCodeUrl')
+        .sort({ sortOrder: 1, price: 1 })
+        .lean(),
+      SiteSettings.findOne({ key: 'global' })
+        .select('universalQrUrl universalUpiId')
+        .lean()
+    ]);
+    res.json({
+      products,
+      universalQrUrl: settings?.universalQrUrl || '',
+      universalUpiId: settings?.universalUpiId || ''
+    });
   } catch (err) {
     res.status(500).json({ error: 'Failed to load products.' });
   }

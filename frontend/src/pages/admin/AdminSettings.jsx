@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../api/client';
 import AdminLayout from '../../components/AdminLayout';
-import { Save } from 'lucide-react';
+import { Save, QrCode, Upload, Trash2 } from 'lucide-react';
 
 export default function AdminSettings() {
   const [form, setForm] = useState({
@@ -14,9 +14,27 @@ export default function AdminSettings() {
     stripeEnabled: true,
     defaultAffiliateRate: 20,
     defaultMemberMaxIps: 2,
-    dashboardIdleMinutes: 15
+    dashboardIdleMinutes: 15,
+    universalQrUrl: '',
+    universalUpiId: ''
   });
   const [saved, setSaved] = useState(false);
+  const [qrError, setQrError] = useState('');
+
+  const handleQrUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQrError('');
+    if (file.size > 512 * 1024) {
+      setQrError('QR image must be under 500 KB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm(prev => ({ ...prev, universalQrUrl: String(reader.result || '') }));
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     api.get('/admin/settings').then(res => {
@@ -88,6 +106,55 @@ export default function AdminSettings() {
               {label}
             </label>
           ))}
+        </div>
+
+        <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '16px', marginTop: '4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+            <QrCode size={16} color="#4f46e5" />
+            <span style={{ fontSize: '13px', fontWeight: 700, color: '#111827' }}>UNIVERSAL PAYMENT QR & UPI (USED IN ALL BUY NOW SLIDE-TRAYS)</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', alignItems: 'start' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', display: 'block', marginBottom: '5px' }}>UNIVERSAL UPI ID / PAYMENT HANDLE</label>
+              <input
+                className="input"
+                placeholder="e.g. toolsbar@upi"
+                value={form.universalUpiId || ''}
+                onChange={e => setForm({ ...form, universalUpiId: e.target.value })}
+              />
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', display: 'block', marginTop: '10px', marginBottom: '5px' }}>OR PASTE QR IMAGE URL</label>
+              <input
+                className="input"
+                placeholder="https://... or upload QR image ->"
+                value={form.universalQrUrl || ''}
+                onChange={e => setForm({ ...form, universalQrUrl: e.target.value })}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#6b7280', display: 'block', marginBottom: '5px' }}>UPLOAD UNIVERSAL QR CODE (PNG / JPG)</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Upload size={14} /> Upload QR
+                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleQrUpload} />
+                </label>
+                {form.universalQrUrl && (
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft btn-sm"
+                    onClick={() => setForm({ ...form, universalQrUrl: '' })}
+                  >
+                    <Trash2 size={13} /> Clear
+                  </button>
+                )}
+              </div>
+              {qrError && <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '6px' }}>{qrError}</div>}
+              {form.universalQrUrl && (
+                <div style={{ marginTop: '10px', padding: '8px', border: '1px solid #e5e7eb', borderRadius: '10px', display: 'inline-block', background: '#fff' }}>
+                  <img src={form.universalQrUrl} alt="Universal Payment QR" style={{ width: '110px', height: '110px', objectFit: 'contain', display: 'block' }} />
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
