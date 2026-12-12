@@ -32,4 +32,15 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+api.interceptors.response.use((response) => {
+  const method = (response.config?.method || '').toLowerCase();
+  const url = response.config?.url || '';
+  if (['post', 'put', 'patch', 'delete'].includes(method) && (url.includes('/admin') || url.includes('/cloud'))) {
+    try {
+      new BroadcastChannel('toolsbar_sync').postMessage({ type: 'panel_updated', url, ts: Date.now() });
+    } catch {}
+  }
+  return response;
+});
+
 export default api;

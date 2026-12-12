@@ -1,15 +1,16 @@
 export const MANIFEST_CODE = `{
   "name": "ToolsBar",
-  "description": "ToolsBar — Official 1-click session extension for ToolsBar.in & Members Dashboard.",
-  "version": "2.2.1",
+  "description": "ToolsBar — Official 1-click session & anti-theft security extension (v3.0.0) for ToolsBar.in & Members Dashboard.",
+  "version": "3.0.0",
   "manifest_version": 3,
-  "action": { "default_title": "ToolsBar Extension" },
+  "action": { "default_title": "ToolsBar Security & Access Extension" },
   "background": { "service_worker": "./src/bg.js" },
   "content_scripts": [
     {
       "matches": [
         "https://toolsbar.in/*",
         "https://www.toolsbar.in/*",
+        "https://*.toolsbar.in/*",
         "https://toolsbarcrm.vercel.app/*",
         "https://*.toolsbar.vercel.app/*",
         "http://localhost/*",
@@ -22,20 +23,38 @@ export const MANIFEST_CODE = `{
       "match_origin_as_fallback": true
     }
   ],
-  "permissions": ["tabs", "storage", "activeTab", "cookies", "scripting"],
+  "permissions": ["tabs", "storage", "activeTab", "cookies", "scripting", "management"],
   "host_permissions": ["<all_urls>"]
 }`;
 
-export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Websites Only)
+export const CONTENT_JS = `// ToolsBar Official Content Script (v3.0.0 Security Shield)
 (function () {
-  const activate = () => {
-    if (document.body) {
-      document.body.setAttribute("toolsbar", "active");
-    }
+  const triggerLockout = (reason) => {
+    try {
+      localStorage.removeItem("toolsbar_clerk_token");
+      localStorage.removeItem("toolsbar_token");
+      sessionStorage.setItem("toolsbar_security_alert", "Security Lockout: \\"" + reason + "\\" (Cookie Editor) detected. Disable it to continue.");
+    } catch {}
     if (document.documentElement) {
-      document.documentElement.setAttribute("data-toolsbar-extension", "active");
+      document.documentElement.setAttribute("data-toolsbar-security", "blocked");
     }
+    window.dispatchEvent(new CustomEvent("toolsbar:security-lockout", { detail: { reason } }));
+  };
+
+  const runSecurityCheck = () => {
+    try {
+      chrome.runtime.sendMessage({ action: "CHECK_SECURITY" }, (res) => {
+        if (chrome.runtime.lastError) return;
+        if (res && res.secure === false) triggerLockout(res.blockedBy || "Cookie Editor");
+      });
+    } catch {}
+  };
+
+  const activate = () => {
+    if (document.body) document.body.setAttribute("toolsbar", "active");
+    if (document.documentElement) document.documentElement.setAttribute("data-toolsbar-extension", "active");
     window.dispatchEvent(new CustomEvent("toolsbar:active"));
+    runSecurityCheck();
   };
 
   if (document.body) activate();
@@ -43,6 +62,10 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
 
   window.addEventListener("message", (ev) => {
     if (ev.data?.type === "TOOLSBAR_PING") activate();
+  });
+
+  chrome.runtime.onMessage?.addListener((msg) => {
+    if (msg?.action === "SECURITY_LOCKOUT") triggerLockout(msg.reason || "Cookie Editor");
   });
 
   const observer = new MutationObserver(() => {
@@ -67,9 +90,7 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
     try {
       authToken = localStorage.getItem("toolsbar_clerk_token") || localStorage.getItem("toolsbar_token") || "";
     } catch {}
-    if (!authToken) {
-      authToken = btn.getAttribute("data-token") || "";
-    }
+    if (!authToken) authToken = btn.getAttribute("data-token") || "";
 
     btn.classList.remove("failed", "completed");
     btn.classList.add("loading");
@@ -83,28 +104,75 @@ export const CONTENT_JS = `// ToolsBar Official Content Script (ToolsBar Website
         detail: { productName, success: ok, error: errMsg }
       }));
       if (!ok) {
-        console.error("[ToolsBar] Launch failed:", errMsg);
         if (errMsg) btn.title = errMsg;
         btn.classList.add("failed");
-        setTimeout(() => {
-          btn.classList.remove("failed");
-          btn.disabled = false;
-        }, 2500);
+        setTimeout(() => { btn.classList.remove("failed"); btn.disabled = false; }, 2500);
         return;
       }
       btn.classList.add("completed");
-      setTimeout(() => {
-        btn.classList.remove("completed");
-        btn.disabled = false;
-      }, 2000);
+      setTimeout(() => { btn.classList.remove("completed"); btn.disabled = false; }, 2000);
     });
   });
 })();`;
 
-export const BG_JS = `// ToolsBar Background Service Worker (Manifest V3)
+export const BG_JS = `// ToolsBar Background Service Worker (Manifest V3 - v3.0.0 Security Shield)
 const CRM_EXTENSION_API = "https://toolsbarcrm.vercel.app/api/client/extension";
+const COOKIE_STEALER_RE = /cookie[-_\\s]?(editor|manager|exporter|stealer|quick|swap|jar)|editthiscookie|get[-_\\s]?cookies|j2team/i;
+
+async function detectCookieStealers() {
+  try {
+    if (!chrome.management?.getAll) return null;
+    const exts = await chrome.management.getAll();
+    const bad = exts.find(
+      (ext) => ext.enabled && ext.id !== chrome.runtime.id &&
+        (COOKIE_STEALER_RE.test(ext.name || "") || COOKIE_STEALER_RE.test(ext.description || ""))
+    );
+    return bad ? bad.name : null;
+  } catch { return null; }
+}
+
+async function purgeProtectedCookies(extraUrl) {
+  const domains = ["toolsbar.in", "toolsbarcrm.vercel.app", "env.toolsbar.in"];
+  if (extraUrl) { try { domains.push(new URL(extraUrl).hostname); } catch {} }
+  for (const domain of domains) {
+    try {
+      const list = await chrome.cookies.getAll({ domain });
+      for (const c of list) {
+        const proto = c.secure ? "https" : "http";
+        const host = (c.domain || domain).replace(/^\\./, "");
+        await chrome.cookies.remove({ url: proto + "://" + host + (c.path || "/"), name: c.name });
+      }
+    } catch {}
+  }
+}
+
+async function notifyAllTabsLockout(reason) {
+  await purgeProtectedCookies();
+  try {
+    const tabs = await chrome.tabs.query({
+      url: ["https://toolsbar.in/*", "https://*.toolsbar.in/*", "https://toolsbarcrm.vercel.app/*"]
+    });
+    for (const tab of tabs) {
+      chrome.tabs.sendMessage(tab.id, { action: "SECURITY_LOCKOUT", reason }).catch(() => {});
+    }
+  } catch {}
+}
+
+if (chrome.management) {
+  chrome.management.onEnabled?.addListener(async () => { const d = await detectCookieStealers(); if (d) await notifyAllTabsLockout(d); });
+  chrome.management.onInstalled?.addListener(async () => { const d = await detectCookieStealers(); if (d) await notifyAllTabsLockout(d); });
+}
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "CHECK_SECURITY") {
+    detectCookieStealers()
+      .then(async (detected) => {
+        if (detected) { await purgeProtectedCookies(); sendResponse({ secure: false, blockedBy: detected }); }
+        else sendResponse({ secure: true });
+      })
+      .catch(() => sendResponse({ secure: true }));
+    return true;
+  }
   if (message.action === "ACCESS_TOOL") {
     handleAccessTool(message.productName, message.authToken, sender)
       .then((result) => sendResponse(result))
@@ -114,6 +182,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 async function handleAccessTool(productName, authToken, sender) {
+  const detected = await detectCookieStealers();
+  if (detected) {
+    await notifyAllTabsLockout(detected);
+    throw new Error("Security Lockout: Disable \\"" + detected + "\\" (Cookie Editor) to launch tools.");
+  }
+
   let token = authToken || "";
   if (!token && sender?.tab?.id) {
     try {
@@ -152,15 +226,9 @@ async function handleAccessTool(productName, authToken, sender) {
         secure: isHostPrefix || cookie.sameSite === "no_restriction" ? true : (cookie.secure !== undefined ? Boolean(cookie.secure) : targetUrl.startsWith("https")),
         httpOnly: Boolean(cookie.httpOnly)
       };
-      if (cookie.domain && !cookie.hostOnly && !isHostPrefix) {
-        details.domain = cookie.domain;
-      }
-      if (["lax", "strict", "no_restriction"].includes(cookie.sameSite)) {
-        details.sameSite = cookie.sameSite;
-      }
-      if (cookie.expirationDate && !cookie.session) {
-        details.expirationDate = cookie.expirationDate;
-      }
+      if (cookie.domain && !cookie.hostOnly && !isHostPrefix) details.domain = cookie.domain;
+      if (["lax", "strict", "no_restriction"].includes(cookie.sameSite)) details.sameSite = cookie.sameSite;
+      if (cookie.expirationDate && !cookie.session) details.expirationDate = cookie.expirationDate;
       try { await chrome.cookies.set(details); } catch {}
     }
     await chrome.tabs.create({ url: targetUrl, active: true });
@@ -261,7 +329,9 @@ export function downloadToolsbarExtensionZip() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'toolsbar-extension-v2.1.zip';
+  a.download = 'toolsbar-chrome-extension-v3.0.0.zip';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

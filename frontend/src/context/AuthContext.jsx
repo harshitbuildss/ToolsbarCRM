@@ -103,9 +103,15 @@ function ClerkAuthSync({ children }) {
     };
     const timer = setInterval(checkIdle, 30000);
     window.addEventListener('focus', checkIdle);
+    const onSecurityLockout = () => logout();
+    window.addEventListener('toolsbar:security-lockout', onSecurityLockout);
+    if (document.documentElement?.getAttribute('data-toolsbar-security') === 'blocked') {
+      logout();
+    }
     return () => {
       events.forEach(ev => window.removeEventListener(ev, touch));
       window.removeEventListener('focus', checkIdle);
+      window.removeEventListener('toolsbar:security-lockout', onSecurityLockout);
       clearInterval(timer);
     };
   }, [isLoaded, isSignedIn]);

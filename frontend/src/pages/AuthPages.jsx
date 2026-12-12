@@ -148,6 +148,15 @@ function AuthShell({ children, subtitle }) {
         {crmHost ? 'ToolsBar CRM' : 'ToolsBar.in'}
       </div>
       <p style={{ fontSize: '13.5px', color: '#9CA39C', marginBottom: '24px', textAlign: 'center' }}>{subtitle}</p>
+      {typeof window !== 'undefined' && sessionStorage.getItem('toolsbar_security_alert') && (
+        <div style={{
+          width: '100%', maxWidth: '430px', marginBottom: '16px',
+          background: 'rgba(239, 68, 68, 0.14)', border: '1px solid rgba(239, 68, 68, 0.4)',
+          color: '#FCA5A5', padding: '12px 14px', borderRadius: '12px', fontSize: '12.5px', fontWeight: 600
+        }}>
+          {sessionStorage.getItem('toolsbar_security_alert')}
+        </div>
+      )}
       <style>{`
         .cl-card, .cl-cardBox { background: #131513 !important; color: #FFFFFF !important; }
         .cl-headerTitle, .cl-identityPreviewText, .cl-socialButtonsBlockButtonText { color: #FFFFFF !important; }

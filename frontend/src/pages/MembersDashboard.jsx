@@ -61,7 +61,14 @@ export default function MembersDashboard() {
       return active;
     };
     if (check()) return;
-    const onReady = () => setExtActive(true);
+    const onReady = () => {
+      setExtActive(prev => {
+        if (!prev) {
+          try { new BroadcastChannel('toolsbar_sync').postMessage({ type: 'extension_installed' }); } catch {}
+        }
+        return true;
+      });
+    };
     window.addEventListener('toolsbar:active', onReady);
     try { window.postMessage({ type: 'TOOLSBAR_PING' }, '*'); } catch {}
     const checkExt = setInterval(() => {
