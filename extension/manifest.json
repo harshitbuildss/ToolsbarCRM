@@ -1,10 +1,10 @@
 {
   "name": "ToolsBar",
-  "description": "ToolsBar — Official 1-click session & anti-theft security extension (v3.0.0) for ToolsBar.in & Members Dashboard.",
-  "version": "3.0.0",
+  "description": "ToolsBar v4.0.0 — Encrypted 1-click session & anti-extraction security shield for ToolsBar.in.",
+  "version": "4.0.0",
   "manifest_version": 3,
   "action": {
-    "default_title": "ToolsBar Security & Access Extension"
+    "default_title": "ToolsBar v4.0.0 Security Shield"
   },
   "background": {
     "service_worker": "./src/bg.js"

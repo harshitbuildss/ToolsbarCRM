@@ -20,12 +20,14 @@ export default function ProtectedPageView() {
   const [launchError, setLaunchError] = useState('');
   const [extActive, setExtActive] = useState(() =>
     typeof document !== 'undefined' &&
-    (document.body?.getAttribute('toolsbar') === 'active' ||
-      document.documentElement?.getAttribute('data-toolsbar-extension') === 'active')
+    document.documentElement?.getAttribute('data-toolsbar-security') !== 'blocked' &&
+    document.documentElement?.getAttribute('data-toolsbar-v4') === 'active'
   );
 
   useEffect(() => {
-    const syncExt = () => {
+    const syncExt = (ev) => {
+      if (ev?.detail?.version && ev.detail.version !== '4.0.0') return;
+      if (document.documentElement?.getAttribute('data-toolsbar-v4') !== 'active') return;
       setExtActive(true);
       try {
         iframeRef.current?.contentWindow?.postMessage({ type: 'TOOLSBAR_SET_ACTIVE' }, '*');
@@ -158,12 +160,12 @@ export default function ProtectedPageView() {
     !resource.displayInsideLayout ||
     /<!doctype html|<html|<style|<div/i.test(resource.payload || '');
 
-  // If parent window detected ToolsBar extension, forward toolsbar="active" into srcDoc immediately
+  // If parent window detected ToolsBar v4.0.0 extension, forward toolsbar="active" into srcDoc immediately
   const extDetectedOnParent =
     extActive ||
     (typeof document !== 'undefined' &&
-      (document.body?.getAttribute('toolsbar') === 'active' ||
-        document.documentElement?.getAttribute('data-toolsbar-extension') === 'active'));
+      document.documentElement?.getAttribute('data-toolsbar-security') !== 'blocked' &&
+      document.documentElement?.getAttribute('data-toolsbar-v4') === 'active');
 
   // Normalize any legacy hubskit links/emails to ToolsBar routes & connectoolsbar@gmail.com
   const sanitizedPayload = (resource.payload || '')

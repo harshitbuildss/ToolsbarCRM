@@ -31,8 +31,8 @@ export default function MembersDashboard() {
   const [category, setCategory] = useState('ALL');
   const [extActive, setExtActive] = useState(() =>
     typeof document !== 'undefined' &&
-    (document.body?.getAttribute('toolsbar') === 'active' ||
-      document.documentElement?.getAttribute('data-toolsbar-extension') === 'active')
+    document.documentElement?.getAttribute('data-toolsbar-security') !== 'blocked' &&
+    document.documentElement?.getAttribute('data-toolsbar-v4') === 'active'
   );
   const [authToken, setAuthToken] = useState(() => {
     try { return localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || ''; } catch { return ''; }
@@ -62,14 +62,15 @@ export default function MembersDashboard() {
 
   useEffect(() => {
     const check = () => {
-      const active =
-        document.body.getAttribute('toolsbar') === 'active' ||
-        document.documentElement.getAttribute('data-toolsbar-extension') === 'active';
-      if (active) setExtActive(true);
+      const blocked = document.documentElement?.getAttribute('data-toolsbar-security') === 'blocked';
+      const active = !blocked && document.documentElement?.getAttribute('data-toolsbar-v4') === 'active';
+      setExtActive(active);
       return active;
     };
     if (check()) return;
-    const onReady = () => {
+    const onReady = (ev) => {
+      if (ev?.detail?.version && ev.detail.version !== '4.0.0') return;
+      if (document.documentElement?.getAttribute('data-toolsbar-v4') !== 'active') return;
       setExtActive(prev => {
         if (!prev) {
           try { new BroadcastChannel('toolsbar_sync').postMessage({ type: 'extension_installed' }); } catch {}

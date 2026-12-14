@@ -17,5 +17,8 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.10.1",
     "svix": "^1.45.0"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^5.12.0"
   }
 }

@@ -55,7 +55,11 @@ const clerkAppearance = {
       color: '#FFFFFF',
       border: '1px solid rgba(255,255,255,0.28)',
       fontSize: '18px',
-      fontWeight: 800
+      fontWeight: 800,
+      width: '44px',
+      height: '48px',
+      textAlign: 'center',
+      padding: 0
     },
     formFieldInputShowPasswordButton: {
       color: '#A1AA9F'
@@ -173,8 +177,26 @@ function AuthShell({ children, subtitle }) {
           caret-color: #B8FF3B !important;
           border: 1px solid rgba(255,255,255,0.28) !important;
         }
+        .cl-otpCodeFieldInputs {
+          display: flex !important;
+          flex-direction: row !important;
+          flex-wrap: nowrap !important;
+          align-items: center !important;
+          justify-content: center !important;
+          gap: 8px !important;
+          width: 100% !important;
+        }
         .cl-otpCodeFieldInput,
         .cl-otpCodeFieldInputs input {
+          width: 44px !important;
+          min-width: 40px !important;
+          max-width: 48px !important;
+          height: 48px !important;
+          flex: 0 0 44px !important;
+          display: inline-flex !important;
+          text-align: center !important;
+          padding: 0 !important;
+          border-radius: 10px !important;
           font-size: 20px !important;
           font-weight: 800 !important;
         }
