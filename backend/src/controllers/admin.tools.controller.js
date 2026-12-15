@@ -141,16 +141,15 @@ export const getMemberTools = async (req, res) => {
     const now = new Date();
     const isAdminUser = ['SUPER_ADMIN', 'ADMIN'].includes(req.user.role);
 
-    const [activeSubs, allResources, allToolSessions, allCloudTools, allProducts] = await Promise.all([
+    const [activeSubs, allResources, allCloudTools, allProducts] = await Promise.all([
       Subscription.find({
         user: req.user._id,
         status: 'ACTIVE',
         currentPeriodEnd: { $gte: now }
       }).populate('product', 'isBundle bundledProducts protectedResources title').lean(),
       ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 }).lean(),
-      ToolSession.find({ isActive: true }).select('-sessionData').populate('linkedProducts', 'title').sort({ productName: 1 }).lean(),
       CloudTool.find({ isActive: true }).select('-cookieData').populate('linkedProducts', 'title').sort({ displayName: 1 }).lean(),
-      Product.find({ isActive: true }).select('title description price billingCycle protectedResources isBundle bundledProducts features').lean()
+      Product.find({ isActive: true }).select('title description price currency billingInterval paymentLink customQrCodeUrl protectedResources isBundle bundledProducts features').lean()
     ]);
 
     // Expand active product IDs (including bundled products) & unlocked resource IDs
@@ -194,29 +193,6 @@ export const getMemberTools = async (req, res) => {
       })
       .filter(t => t.unlocked);
 
-    // Map Update Panel Tool Sessions only when explicitly linked to a granted CRM product
-    const existingKeys = new Set(crmTools.map(t => t.productName.toLowerCase()));
-    const sessionTools = allToolSessions
-      .filter(t => (t.linkedProducts || []).length > 0 && !existingKeys.has(t.productName.toLowerCase()))
-      .map(t => {
-        const unlocked = t.linkedProducts.some(lp => activeProductIds.has(String(lp._id)));
-
-        return {
-          _id: `ses_${t._id}`,
-          productName: t.productName,
-          displayName: t.displayName || t.productName,
-          description: '',
-          category: t.category || 'SEO',
-          resourceType: t.dataType,
-          slug: '',
-          accessUrl: '',
-          source: 'TOOL_SESSION',
-          unlocked,
-          updatedAt: t.updatedAt
-        };
-      })
-      .filter(t => t.unlocked);
-
     const cloudTools = allCloudTools
       .map(ct => {
         const hasLinks = (ct.linkedProducts || []).length > 0;
@@ -225,11 +201,10 @@ export const getMemberTools = async (req, res) => {
           _id: `cld_${ct._id}`,
           productName: ct.slug,
           displayName: ct.displayName,
-          description: ct.customDomain || ct.targetOrigin,
+          description: '',
           category: ct.category || 'Assets',
           resourceType: 'CLOUD_PROXY',
           slug: ct.slug,
-          customDomain: ct.customDomain || '',
           accessUrl: '',
           source: 'CLOUD_TOOL',
           unlocked,
@@ -238,7 +213,8 @@ export const getMemberTools = async (req, res) => {
       })
       .filter(t => t.unlocked);
 
-    const tools = [...crmTools, ...sessionTools, ...cloudTools];
+    // ToolSession entries power buttons inside main product pages (e.g. Server 1/Server 2) without creating separate dashboard cards
+    const tools = [...crmTools, ...cloudTools];
     const settings = await SiteSettings.findOne({ key: 'global' })
       .select('universalQrUrl universalUpiId')
       .lean();

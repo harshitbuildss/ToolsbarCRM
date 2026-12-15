@@ -368,10 +368,7 @@ export default function MembersDashboard() {
                         <span className="tb-md-pill tb-md-pill-locked"><Lock size={10} /> LOCKED</span>
                       )}
                     </div>
-                    <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: '#fff', marginBottom: '3px', lineHeight: 1.3 }}>{t.displayName}</h3>
-                    <div style={{ fontSize: '11.5px', color: '#6E736E', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {t.slug ? `/p/${t.slug}` : t.productName}
-                    </div>
+                    <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: '#fff', marginBottom: '2px', lineHeight: 1.3 }}>{t.displayName}</h3>
                   </div>
 
                   {t.unlocked ? (
@@ -475,60 +472,42 @@ export default function MembersDashboard() {
                 </Link>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '10px' }}>
                 {crmProducts.map(p => {
                   const activeSub = activeSubs.find(s => String(s.product?._id || s.product) === String(p._id));
+                  const validUntil = activeSub?.currentPeriodEnd
+                    ? new Date(activeSub.currentPeriodEnd).toLocaleDateString()
+                    : 'Active';
                   return (
                     <div
                       key={p._id}
                       className="tb-md-card"
                       onMouseMove={handleCardSpot}
                       style={{
-                        padding: '20px',
+                        padding: '12px 14px',
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
-                        gap: '14px',
+                        gap: '8px',
                         borderColor: activeSub ? 'rgba(184, 255, 59, 0.45)' : undefined
                       }}
                     >
-                      <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
-                          <span className="tb-md-pill tb-md-pill-cat">{p.category}</span>
-                          {activeSub ? (
-                            <span className="tb-md-pill tb-md-pill-lime"><CheckCircle2 size={10} /> ACTIVE PLAN</span>
-                          ) : p.isPopular ? (
-                            <span className="tb-md-pill tb-md-pill-lime">POPULAR</span>
-                          ) : null}
-                        </div>
-
-                        <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#FFFFFF', marginBottom: '4px' }}>{p.title}</h3>
-                        <p style={{ fontSize: '12.5px', color: '#9CA39C', lineHeight: 1.5, marginBottom: '12px' }}>
-                          {p.description}
-                        </p>
-
-                        <div style={{ fontSize: '26px', fontWeight: 800, color: '#FFFFFF', marginBottom: '12px' }}>
-                          {p.currency === 'USD' ? '$' : '₹'}{Number(p.price).toLocaleString('en-IN')}{' '}
-                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#9CA39C' }}>
-                            / {p.billingInterval === 'LIFETIME' ? 'one-time' : (p.billingInterval || 'month').toLowerCase()}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                        <h3 style={{ fontSize: '14.5px', fontWeight: 800, color: '#FFFFFF', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {p.title}
+                        </h3>
+                        {activeSub ? (
+                          <span className="tb-md-pill tb-md-pill-lime" style={{ flexShrink: 0 }}><CheckCircle2 size={10} /> ACTIVE</span>
+                        ) : (
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#D4D4D8', flexShrink: 0 }}>
+                            {p.currency === 'USD' ? '$' : '₹'}{Number(p.price).toLocaleString('en-IN')}/{p.billingInterval === 'LIFETIME' ? 'once' : (p.billingInterval || 'mo').toLowerCase().slice(0, 2)}
                           </span>
-                        </div>
-
-                        {(p.features || []).length > 0 && (
-                          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            {p.features.slice(0, 4).map((f, idx) => (
-                              <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12px', color: '#D4D4D8' }}>
-                                <CheckCircle2 size={13} color="#B8FF3B" style={{ flexShrink: 0 }} />
-                                <span>{f}</span>
-                              </li>
-                            ))}
-                          </ul>
                         )}
                       </div>
 
                       {activeSub ? (
-                        <div style={{ fontSize: '11.5px', color: '#B8FF3B', fontWeight: 700, padding: '8px 12px', borderRadius: '9px', background: 'rgba(184, 255, 59, 0.08)', border: '1px solid rgba(184, 255, 59, 0.25)', textAlign: 'center' }}>
-                          Active {activeSub.currentPeriodEnd ? `until ${new Date(activeSub.currentPeriodEnd).toLocaleDateString()}` : 'Subscription'}
+                        <div style={{ fontSize: '11.5px', color: '#B8FF3B', fontWeight: 600 }}>
+                          Valid until {validUntil}
                         </div>
                       ) : (
                         <button
@@ -551,7 +530,7 @@ export default function MembersDashboard() {
                             customQrCodeUrl: p.customQrCodeUrl || ''
                           })}
                           className="tb-md-btn-lime"
-                          style={{ width: '100%' }}
+                          style={{ width: '100%', padding: '6px 12px', fontSize: '12px' }}
                         >
                           {upgradingId === p._id ? 'Activating...' : 'Buy Now'}
                         </button>
