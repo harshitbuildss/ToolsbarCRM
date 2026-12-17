@@ -30,6 +30,13 @@ const productSchema = new mongoose.Schema({
   }],
   paymentLink: { type: String, trim: true, default: '' },
   customQrCodeUrl: { type: String, trim: true, default: '' },
+  retailPrice: { type: Number, default: 0 },
+  showOnLanding: { type: Boolean, default: true },
+  displayType: {
+    type: String,
+    enum: ['PACKAGE', 'TOOL', 'BOTH'],
+    default: 'PACKAGE'
+  },
   isActive: { type: Boolean, default: true },
   isPopular: { type: Boolean, default: false },
   sortOrder: { type: Number, default: 0 }

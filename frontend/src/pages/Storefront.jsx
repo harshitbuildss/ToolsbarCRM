@@ -3,14 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { getCrmHref, isPublicHost } from '../utils/domains';
+import { ToolIconBadge } from '../utils/toolIcons';
 import PaymentSlideTray from '../components/PaymentSlideTray';
-import {
-  FALLBACK_PRODUCTS,
-  FAQS,
-  GUIDES,
-  MARQUEE_TOOLS,
-  POPULAR_TOOLS
-} from '../data/toolsbarData';
+import { FAQS, GUIDES } from '../data/toolsbarData';
 import {
   ArrowRight,
   Check,
@@ -22,7 +17,6 @@ import {
   Layers,
   Link2,
   Play,
-  Puzzle,
   Search,
   ShieldCheck,
   Sparkles,
@@ -36,7 +30,14 @@ import '../styles/landing.css';
 const USD_RATE = 84;
 
 export default function Storefront() {
-  const [products, setProducts] = useState(FALLBACK_PRODUCTS);
+  const [products, setProducts] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('toolsbar_storefront_products');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
   const [universalQrUrl, setUniversalQrUrl] = useState('');
   const [universalUpiId, setUniversalUpiId] = useState('');
   const [trayItem, setTrayItem] = useState(null);
@@ -48,12 +49,12 @@ export default function Storefront() {
 
   const [activeCategory, setActiveCategory] = useState('All');
   const [toolSearch, setToolSearch] = useState('');
-  const [previewTool, setPreviewTool] = useState(POPULAR_TOOLS[0]);
+  const [previewToolId, setPreviewToolId] = useState(null);
   const [extActive, setExtActive] = useState(false);
   const [simulatingLaunch, setSimulatingLaunch] = useState(false);
   const [launchReady, setLaunchReady] = useState(false);
 
-  const [selectedRoiIds, setSelectedRoiIds] = useState(['semrush', 'claude', 'ahrefs', 'chatgpt']);
+  const [selectedRoiIds, setSelectedRoiIds] = useState([]);
   const [openFaq, setOpenFaq] = useState(0);
   const [activeGuide, setActiveGuide] = useState(null);
 
@@ -80,8 +81,11 @@ export default function Storefront() {
       api
         .get('/client/products')
         .then((res) => {
-          if (Array.isArray(res.data?.products) && res.data.products.length > 0) {
+          if (Array.isArray(res.data?.products)) {
             setProducts(res.data.products);
+            try {
+              sessionStorage.setItem('toolsbar_storefront_products', JSON.stringify(res.data.products));
+            } catch {}
           }
           if (res.data?.universalQrUrl !== undefined) {
             setUniversalQrUrl(res.data.universalQrUrl || '');
@@ -189,35 +193,6 @@ export default function Storefront() {
     });
   };
 
-  const openBuyTrayForTool = (tool) => {
-    const q = (tool.name || '').toLowerCase();
-    const matched =
-      products.find((p) => p.slug === tool.id || (p.title || '').toLowerCase().includes(q)) ||
-      proCrmProduct;
-    const basePrice = Number(matched?.price ?? minCrmPrice);
-    const finalPrice = getDiscountedPrice(basePrice);
-    setTrayItem({
-      productId: matched?._id,
-      title: tool.name,
-      category: tool.category || 'Cloud Tool',
-      isBundle: false,
-      description: tool.description,
-      price: basePrice,
-      finalPrice,
-      hasDiscount: Boolean(appliedCoupon && finalPrice < basePrice),
-      originalPriceFormatted: formatMoney(basePrice),
-      currency: matched?.currency || 'INR',
-      billingInterval: matched?.billingInterval || 'MONTH',
-      features: [
-        `${tool.tag} (${tool.status})`,
-        `Retail value ${formatMoney(tool.retailPriceInr)}/mo`,
-        matched?.title ? `Included in ${matched.title}` : 'Instant 1-Click Extension & Cloud Access'
-      ],
-      paymentLink: matched?.paymentLink || '',
-      customQrCodeUrl: matched?.customQrCodeUrl || ''
-    });
-  };
-
   const handleCheckout = async (productId) => {
     if (!user) {
       navigate('/login');
@@ -257,37 +232,68 @@ export default function Storefront() {
     );
   };
 
+  const landingItems = useMemo(
+    () => products.filter((p) => p.showOnLanding !== false),
+    [products]
+  );
+
+  const landingPackages = useMemo(() => {
+    const pkgs = landingItems.filter((p) => (p.displayType || 'PACKAGE') !== 'TOOL');
+    return pkgs.length > 0 ? pkgs : landingItems;
+  }, [landingItems]);
+
+  const landingTools = useMemo(() => {
+    const explicitTools = landingItems.filter(
+      (p) => p.displayType === 'TOOL' || p.displayType === 'BOTH'
+    );
+    return explicitTools.length > 0 ? explicitTools : landingItems;
+  }, [landingItems]);
+
+  const previewTool = useMemo(() => {
+    if (!landingTools.length) return null;
+    return landingTools.find((t) => t._id === previewToolId) || landingTools[0];
+  }, [landingTools, previewToolId]);
+
+  const toolCategories = useMemo(() => {
+    const cats = Array.from(new Set(landingTools.map((t) => t.category).filter(Boolean)));
+    return ['All', ...cats];
+  }, [landingTools]);
+
   const minCrmProduct = useMemo(() => {
-    if (!products.length) return FALLBACK_PRODUCTS[0];
-    return [...products].sort((a, b) => Number(a.price || 0) - Number(b.price || 0))[0];
-  }, [products]);
+    const pool = landingPackages.length ? landingPackages : landingItems;
+    if (!pool.length) return null;
+    return [...pool].sort((a, b) => Number(a.price || 0) - Number(b.price || 0))[0];
+  }, [landingPackages, landingItems]);
 
   const proCrmProduct = useMemo(() => {
-    return products.find((p) => p.isPopular) || minCrmProduct;
-  }, [products, minCrmProduct]);
+    const pool = landingPackages.length ? landingPackages : landingItems;
+    return pool.find((p) => p.isPopular) || minCrmProduct;
+  }, [landingPackages, landingItems, minCrmProduct]);
 
-  const minCrmPrice = Number(minCrmProduct?.price ?? 179);
-  const proCrmPrice = Number(proCrmProduct?.price ?? 399);
+  const minCrmPrice = Number(minCrmProduct?.price ?? 0);
+  const proCrmPrice = Number(proCrmProduct?.price ?? 0);
 
   const roiRetailTotalInr = useMemo(() => {
-    return POPULAR_TOOLS.filter((t) => selectedRoiIds.includes(t.id)).reduce(
-      (sum, t) => sum + t.retailPriceInr,
-      0
-    );
-  }, [selectedRoiIds]);
+    const activeIds = selectedRoiIds.length
+      ? selectedRoiIds
+      : landingTools.slice(0, 3).map((t) => t._id);
+    return landingTools
+      .filter((t) => activeIds.includes(t._id))
+      .reduce((sum, t) => sum + Number(t.retailPrice || t.price || 0), 0);
+  }, [landingTools, selectedRoiIds]);
 
   const filteredTools = useMemo(() => {
-    return POPULAR_TOOLS.filter((tool) => {
+    return landingTools.filter((tool) => {
       const matchCat = activeCategory === 'All' || tool.category === activeCategory;
       const q = toolSearch.trim().toLowerCase();
       const matchSearch =
         !q ||
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.tag.toLowerCase().includes(q);
+        (tool.title || '').toLowerCase().includes(q) ||
+        (tool.description || '').toLowerCase().includes(q) ||
+        (tool.category || '').toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
-  }, [activeCategory, toolSearch]);
+  }, [landingTools, activeCategory, toolSearch]);
 
   return (
     <div className="tb-root" ref={rootRef}>
@@ -398,224 +404,238 @@ export default function Storefront() {
       </div>
 
       {/* =====================================================================
-          HERO SECTION
+          HERO SECTION (2-Column Split + Interactive App Matrix)
          ===================================================================== */}
       <section className="tb-hero">
         <div className="tb-container">
-          <div className="tb-hero-grid">
+          <div className="tb-hero-split">
             <div>
               <div className="tb-eyebrow">
                 <span className="tb-lime-dot" />
-                Trusted by 12,400+ Agencies &amp; Freelancers • 99.95% Cloud SLA
+                Trusted by 12,400+ Agencies &amp; Creators • 99.95% Cloud SLA
               </div>
 
               <h1 className="tb-hero-title">
-                Group Buy SEO Tools &amp; 55+ AI Apps.{' '}
+                Best Group Buy SEO &amp; 55+ AI Tools.{' '}
                 <span className="tb-hero-title-muted">
-                  Built for agencies &amp; freelancers.
+                  One unified workspace.
                 </span>
               </h1>
 
               <p className="tb-hero-sub">
                 Instant 1-click cloud access to{' '}
                 <strong style={{ color: '#FFFFFF' }}>
-                  Semrush, Ahrefs, Claude Pro, ChatGPT Pro, Midjourney &amp; 55+ enterprise tools
+                  Semrush Guru, Ahrefs, Claude Pro, ChatGPT Pro, Midjourney &amp; 55+ enterprise apps
                 </strong>{' '}
                 starting at{' '}
                 <span className="tb-mono" style={{ color: 'var(--tb-lime)', fontWeight: 700 }}>
                   {formatMoney(minCrmPrice)}/mo
                 </span>{' '}
-                — with zero risky browser cookies.
+                — isolated cloud containers with zero cookie headaches.
               </p>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '26px' }}>
                 <a href="#pricing" className="tb-btn tb-btn-lime tb-btn-lg">
-                  Browse 55+ Tools &amp; Plans ({formatMoney(minCrmPrice)}/mo) <ArrowRight size={16} />
+                  Claim VIP Pass ({formatMoney(minCrmPrice)}/mo) <ArrowRight size={16} />
                 </a>
                 <a href="#directory" className="tb-btn tb-btn-dark tb-btn-lg">
-                  <Layers size={16} /> Tools Directory
+                  <Layers size={16} /> Explore 55+ Tools
                 </a>
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '12.5px', color: 'var(--tb-text-muted)' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <CheckCircle2 size={14} color="#B8FF3B" /> Instant UPI &amp; Card Access
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <CheckCircle2 size={14} color="#B8FF3B" /> Cloud Sandbox Isolation
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <CheckCircle2 size={14} color="#B8FF3B" /> 99.95% Uptime SLA
-                </span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px', maxWidth: '490px' }}>
+                <div className="tb-card" style={{ padding: '12px 14px', borderRadius: '14px' }}>
+                  <div className="tb-mono" style={{ fontSize: '18px', fontWeight: 800, color: '#B8FF3B' }}>55+</div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--tb-text-muted)' }}>Live Cloud Apps</div>
+                </div>
+                <div className="tb-card" style={{ padding: '12px 14px', borderRadius: '14px' }}>
+                  <div className="tb-mono" style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF' }}>99.95%</div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--tb-text-muted)' }}>Node Uptime</div>
+                </div>
+                <div className="tb-card" style={{ padding: '12px 14px', borderRadius: '14px' }}>
+                  <div className="tb-mono" style={{ fontSize: '18px', fontWeight: 800, color: '#38BDF8' }}>0.8s</div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--tb-text-muted)' }}>1-Click Launch</div>
+                </div>
               </div>
             </div>
 
-            {/* Right Interactive Cloud Vault Card */}
-            <div className="tb-card-featured" style={{ padding: '24px' }}>
+            {/* Right Interactive App Matrix & Cloud Vault Preview */}
+            <div className="tb-hero-matrix-card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '11.5px', fontWeight: 700, color: 'var(--tb-lime)' }}>
-                  <Cpu size={14} /> Interactive Cloud Vault
+                  <Cpu size={14} /> ToolsBar Cloud Matrix
                 </span>
                 <span className="tb-mono" style={{ fontSize: '11px', color: '#B8FF3B', fontWeight: 700 }}>
                   ● {extActive ? 'EXTENSION CONNECTED' : '55+ NODES LIVE'}
                 </span>
               </div>
 
-              <div style={{ fontSize: '19px', fontWeight: 800, marginBottom: '4px' }}>
-                1-Click Enterprise Session Launcher
-              </div>
-              <p style={{ fontSize: '13px', color: 'var(--tb-text-muted)', marginBottom: '12px' }}>
-                Select any flagship tool to preview instant isolated provisioning.
-              </p>
-
-              {/* Realistic Dark-Mode Cloud Sandbox Tech Visual */}
-              <div
-                style={{
-                  position: 'relative',
-                  borderRadius: '12px',
-                  overflow: 'hidden',
-                  border: '1px solid rgba(184, 255, 59, 0.2)',
-                  marginBottom: '12px',
-                  height: '112px'
-                }}
-              >
-                <img
-                  src="/images/cloud-sandbox.jpg"
-                  alt="ToolsBar Cloud Sandbox Infrastructure"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'linear-gradient(180deg, rgba(10,11,10,0.12) 0%, rgba(10,11,10,0.82) 100%)',
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    justifyContent: 'space-between',
-                    padding: '10px 12px'
-                  }}
-                >
-                  <span className="tb-mono" style={{ fontSize: '10.5px', color: '#B8FF3B', fontWeight: 700 }}>
-                    ISOLATED CLOUD SANDBOX v2.1
-                  </span>
-                  <span className="tb-mono" style={{ fontSize: '10.5px', color: '#FFFFFF' }}>
-                    99.95% SLA
-                  </span>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '14px' }}>
-                {POPULAR_TOOLS.slice(0, 4).map((t) => {
-                  const active = previewTool.id === t.id;
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px', marginBottom: '16px' }}>
+                {landingTools.slice(0, 8).map((t) => {
+                  const active = previewTool?._id === t._id;
                   return (
                     <button
-                      key={t.id}
+                      key={t._id}
                       type="button"
                       onClick={() => {
-                        setPreviewTool(t);
+                        setPreviewToolId(t._id);
                         setLaunchReady(false);
                       }}
-                      style={{
-                        padding: '9px 12px',
-                        borderRadius: '10px',
-                        border: active ? '1px solid var(--tb-lime-border)' : '1px solid var(--tb-border)',
-                        background: active ? 'rgba(184, 255, 59, 0.12)' : '#0D0E0D',
-                        color: active ? '#FFFFFF' : 'var(--tb-text-muted)',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between'
-                      }}
+                      className={`tb-hero-app-tile ${active ? 'active' : ''}`}
                     >
-                      <span>{t.name.split(' ')[0]} {t.name.split(' ')[1]}</span>
-                      <span className="tb-mono" style={{ fontSize: '10.5px', color: active ? 'var(--tb-lime)' : t.accent }}>
-                        {t.monogram}
+                      <ToolIconBadge name={t.title} category={t.category} size={38} iconSize={18} radius={11} />
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: active ? '#FFFFFF' : '#D4D4D8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
+                        {(t.title || '').split(' ')[0]}
                       </span>
                     </button>
                   );
                 })}
               </div>
 
-              <div
-                style={{
-                  background: '#0A0B0A',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: '14px',
-                  padding: '16px',
-                  marginBottom: '14px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
-                        background: 'rgba(184, 255, 59, 0.14)',
-                        border: '1px solid rgba(184, 255, 59, 0.35)',
-                        color: 'var(--tb-lime)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 800,
-                        fontSize: '12px'
-                      }}
-                    >
-                      {previewTool.monogram}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '14px' }}>{previewTool.name}</div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--tb-lime)' }}>{previewTool.tag}</div>
-                    </div>
-                  </div>
-                  <span style={{ fontSize: '12px', color: 'var(--tb-text-dim)', textDecoration: 'line-through' }}>
-                    {formatMoney(previewTool.retailPriceInr)}/mo
-                  </span>
-                </div>
-
-                <p style={{ fontSize: '12.5px', color: 'var(--tb-text-muted)', lineHeight: 1.5, marginBottom: '14px' }}>
-                  {previewTool.description}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={handleSimulateLaunch}
-                  className="tb-btn tb-btn-lime"
-                  style={{ width: '100%', padding: '11px 16px', fontSize: '13.5px' }}
+              {previewTool ? (
+                <div
+                  style={{
+                    background: '#0A0B0A',
+                    border: '1px solid rgba(255, 255, 255, 0.09)',
+                    borderRadius: '16px',
+                    padding: '16px',
+                    marginBottom: '14px'
+                  }}
                 >
-                  {simulatingLaunch ? (
-                    <>Provisioning Isolated Cloud Container...</>
-                  ) : launchReady ? (
-                    <><Check size={15} /> Session Ready — Included in {formatMoney(proCrmPrice)}/mo Pro</>
-                  ) : (
-                    <><Play size={14} fill="#0A0B0A" /> Preview 1-Click Cloud Launch</>
-                  )}
-                </button>
-              </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+                      <ToolIconBadge name={previewTool.title} category={previewTool.category} size={42} iconSize={20} radius={12} />
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '14.5px', color: '#FFFFFF' }}>{previewTool.title}</div>
+                        <div style={{ fontSize: '11.5px', color: 'var(--tb-lime)', fontWeight: 600 }}>{previewTool.category || 'Cloud Access'}</div>
+                      </div>
+                    </div>
+                    <span className="tb-mono" style={{ fontSize: '13px', color: '#FFFFFF', fontWeight: 700 }}>
+                      {formatMoney(previewTool.price)}/{(previewTool.billingInterval || 'month').toLowerCase()}
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: '12.5px', color: 'var(--tb-text-muted)', lineHeight: 1.5, marginBottom: '14px' }}>
+                    {previewTool.description || 'Instant 1-click cloud access synced from ToolsBar CRM.'}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={handleSimulateLaunch}
+                    className="tb-btn tb-btn-lime"
+                    style={{ width: '100%', padding: '11px 16px', fontSize: '13.5px' }}
+                  >
+                    {simulatingLaunch ? (
+                      <>Provisioning Isolated Cloud Container...</>
+                    ) : launchReady ? (
+                      <><Check size={15} /> Session Ready — {formatMoney(previewTool.price)}/mo</>
+                    ) : (
+                      <><Play size={14} fill="#0A0B0A" /> Preview 1-Click Cloud Launch</>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <div style={{ padding: '20px', textAlign: 'center', color: 'var(--tb-text-muted)', fontSize: '13px' }}>
+                  Syncing live tools from ToolsBar CRM...
+                </div>
+              )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--tb-text-muted)' }}>
-                <span>Monthly Retail Value: <strong style={{ color: '#FFFFFF' }}>{formatMoney(52400)}+</strong></span>
-                <span className="tb-mono" style={{ color: 'var(--tb-lime)', fontWeight: 700 }}>SAVE 99.2%</span>
+                <span>Live CRM Catalog: <strong style={{ color: '#FFFFFF' }}>{landingItems.length} Active Items</strong></span>
+                <span className="tb-mono" style={{ color: 'var(--tb-lime)', fontWeight: 700 }}>CRM SYNCED</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Marquee */}
-      <div className="tb-marquee-wrap" aria-hidden="true">
-        <div className="tb-marquee-track">
-          {[...MARQUEE_TOOLS, ...MARQUEE_TOOLS].map((item, idx) => (
-            <span key={idx} className="tb-marquee-item">
-              <span className="tb-lime-dot" style={{ width: '5px', height: '5px' }} />
-              {item}
-            </span>
-          ))}
-        </div>
-      </div>
+      {/* Live Autoscroll Tools Carousel (CRM-Synced Dual-Row Custom Icon Cards) */}
+      {landingTools.length > 0 && (
+        <section style={{ padding: '16px 0 38px', position: 'relative', zIndex: 2 }}>
+          <div className="tb-container" style={{ marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 700, color: 'var(--tb-lime)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              <span className="tb-lime-dot" /> Live CRM Tool Showcase
+            </div>
+            <span style={{ fontSize: '12px', color: 'var(--tb-text-dim)' }}>Hover any card to pause • Click to unlock</span>
+          </div>
+
+          <div className="tb-autoscroll-wrap">
+            <div className="tb-autoscroll-track">
+              {[...landingTools, ...landingTools].map((tool, idx) => (
+                <div key={`row1-${tool._id}-${idx}`} className="tb-scroll-tool-card">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
+                      <ToolIconBadge name={tool.title} category={tool.category} size={40} iconSize={19} radius={11} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {tool.title}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--tb-text-dim)' }}>{tool.category}</div>
+                      </div>
+                    </div>
+                    <span className="tb-mono" style={{ fontSize: '10px', color: 'var(--tb-lime)', fontWeight: 700, flexShrink: 0 }}>
+                      ● LIVE
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#FFFFFF' }}>
+                      {formatMoney(tool.price)}
+                      {Number(tool.retailPrice) > Number(tool.price) && (
+                        <span style={{ fontSize: '11px', color: 'var(--tb-text-dim)', textDecoration: 'line-through', marginLeft: '6px' }}>
+                          {formatMoney(tool.retailPrice)}
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openBuyTrayForProduct(tool)}
+                      className="tb-btn tb-btn-lime tb-btn-sm"
+                      style={{ padding: '5px 12px', fontSize: '11.5px' }}
+                    >
+                      Unlock <ArrowRight size={11} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="tb-autoscroll-wrap" style={{ marginTop: '6px' }}>
+            <div className="tb-autoscroll-track reverse">
+              {[...landingTools.slice().reverse(), ...landingTools.slice().reverse()].map((tool, idx) => (
+                <div key={`row2-${tool._id}-${idx}`} className="tb-scroll-tool-card">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
+                      <ToolIconBadge name={tool.title} category={tool.category} size={40} iconSize={19} radius={11} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {tool.title}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--tb-lime)' }}>
+                          {tool.isBundle ? 'Bundle Package' : tool.category}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <span style={{ fontSize: '11.5px', color: 'var(--tb-text-muted)' }}>
+                      {tool.billingInterval === 'LIFETIME' ? 'Lifetime Access' : `/${(tool.billingInterval || 'month').toLowerCase()}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openBuyTrayForProduct(tool)}
+                      className="tb-btn tb-btn-dark tb-btn-sm"
+                      style={{ padding: '5px 12px', fontSize: '11.5px' }}
+                    >
+                      Get Access
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* =====================================================================
           BENTO FEATURE SHOWCASE (Reference Style: Top 3 + Bottom 2 Wide)
@@ -727,10 +747,8 @@ export default function Storefront() {
                 </p>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 44px)', gap: '10px' }}>
-                {POPULAR_TOOLS.slice(0, 6).map((t) => (
-                  <div key={t.id} className="tb-app-tile" style={{ color: t.accent }}>
-                    {t.monogram}
-                  </div>
+                {landingTools.slice(0, 6).map((t) => (
+                  <ToolIconBadge key={t._id} name={t.title} category={t.category} size={44} iconSize={20} radius={12} />
                 ))}
               </div>
             </div>
@@ -830,7 +848,7 @@ export default function Storefront() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <div className="tb-tabs" role="tablist">
-                {['All', 'SEO', 'AI', 'Design', 'E-Commerce'].map((cat) => (
+                {toolCategories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -853,7 +871,7 @@ export default function Storefront() {
                 <input
                   type="text"
                   className="tb-search-input"
-                  placeholder="Search Semrush, Claude..."
+                  placeholder="Search CRM tools..."
                   value={toolSearch}
                   onChange={(e) => setToolSearch(e.target.value)}
                 />
@@ -863,32 +881,40 @@ export default function Storefront() {
 
           <div className="tb-grid-4">
             {filteredTools.map((tool) => (
-              <div key={tool.id} className="tb-card tb-reveal" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+              <div key={tool._id} className="tb-card tb-reveal" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                    <div className="tb-app-tile" style={{ color: tool.accent }}>
-                      {tool.monogram}
+                    <ToolIconBadge name={tool.title} category={tool.category} size={46} iconSize={22} radius={13} />
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                      <span className="tb-mono" style={{ fontSize: '10.5px', color: 'var(--tb-lime)', fontWeight: 700, background: 'rgba(184,255,59,0.1)', border: '1px solid rgba(184,255,59,0.28)', padding: '2px 8px', borderRadius: '999px' }}>
+                        ● LIVE
+                      </span>
+                      <span style={{ fontSize: '10.5px', color: 'var(--tb-text-dim)', fontWeight: 600 }}>{tool.category}</span>
                     </div>
-                    <span className="tb-mono" style={{ fontSize: '11px', color: 'var(--tb-lime)', fontWeight: 700 }}>
-                      ● {tool.status}
-                    </span>
                   </div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>{tool.name}</h3>
-                  <div className="tb-mono" style={{ fontSize: '11px', color: 'var(--tb-text-dim)', marginBottom: '10px' }}>
-                    {tool.tag}
+                  <h3 style={{ fontSize: '16px', fontWeight: 800, marginBottom: '4px', color: '#FFFFFF' }}>{tool.title}</h3>
+                  <div className="tb-mono" style={{ fontSize: '11px', color: 'var(--tb-lime)', marginBottom: '10px' }}>
+                    {tool.isBundle ? 'Bundle Package' : `${tool.billingInterval === 'LIFETIME' ? 'Lifetime' : (tool.billingInterval || 'Month')}`}
                   </div>
                   <p style={{ fontSize: '13px', lineHeight: 1.55, color: 'var(--tb-text-muted)' }}>
-                    {tool.description}
+                    {tool.description || 'Synced directly from ToolsBar CRM.'}
                   </p>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--tb-border)' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--tb-text-dim)' }}>
-                    Retail: <span style={{ textDecoration: 'line-through' }}>{formatMoney(tool.retailPriceInr)}</span>
-                  </span>
+                  <div>
+                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#FFFFFF' }}>
+                      {formatMoney(getDiscountedPrice(Number(tool.price || 0)))}
+                    </span>
+                    {Number(tool.retailPrice) > Number(tool.price) && (
+                      <span style={{ fontSize: '11.5px', color: 'var(--tb-text-dim)', textDecoration: 'line-through', marginLeft: '6px' }}>
+                        {formatMoney(tool.retailPrice)}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => openBuyTrayForTool(tool)}
+                    onClick={() => openBuyTrayForProduct(tool)}
                     className="tb-btn tb-btn-lime tb-btn-sm"
                     style={{ padding: '7px 14px', fontSize: '12px' }}
                   >
@@ -897,6 +923,11 @@ export default function Storefront() {
                 </div>
               </div>
             ))}
+            {filteredTools.length === 0 && (
+              <div className="tb-card" style={{ gridColumn: '1 / -1', padding: '36px', textAlign: 'center', color: 'var(--tb-text-muted)' }}>
+                No CRM tools selected for the landing page yet. Enable <strong>Show on Landing Page</strong> in Admin CRM → Products &amp; Bundles.
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -960,7 +991,7 @@ export default function Storefront() {
           </div>
 
           <div className="tb-grid-3" style={{ marginBottom: '26px' }}>
-            {products.map((p) => {
+            {landingPackages.map((p) => {
               const originalInr = p.price;
               const finalInr = getDiscountedPrice(originalInr);
               const hasDiscount = appliedCoupon && finalInr < originalInr;
@@ -1052,23 +1083,65 @@ export default function Storefront() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px' }}>
-              {POPULAR_TOOLS.slice(0, 8).map((tool) => {
-                const selected = selectedRoiIds.includes(tool.id);
+              {landingTools.slice(0, 8).map((tool) => {
+                const selected = selectedRoiIds.includes(tool._id);
+                const chipValue = Number(tool.retailPrice || tool.price || 0);
                 return (
                   <button
-                    key={tool.id}
+                    key={tool._id}
                     type="button"
                     className={`tb-roi-chip ${selected ? 'selected' : ''}`}
-                    onClick={() => toggleRoiTool(tool.id)}
+                    onClick={() => toggleRoiTool(tool._id)}
                   >
-                    <span>{tool.name.split(' ').slice(0, 2).join(' ')}</span>
+                    <span>{(tool.title || '').split(' ').slice(0, 2).join(' ')}</span>
                     <span className="tb-mono" style={{ fontSize: '11.5px', color: selected ? 'var(--tb-lime)' : 'var(--tb-text-dim)' }}>
-                      {formatMoney(tool.retailPriceInr)}
+                      {formatMoney(chipValue)}
                     </span>
                   </button>
                 );
               })}
             </div>
+          </div>
+
+          {/* Competitor Comparison Matrix */}
+          <div className="tb-card tb-reveal" style={{ marginTop: '28px', padding: '26px', overflowX: 'auto' }}>
+            <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <div className="tb-eyebrow" style={{ marginBottom: '4px' }}>
+                  <span className="tb-lime-dot" /> Why Agencies Switch
+                </div>
+                <h3 style={{ fontSize: '20px', fontWeight: 800 }}>See How ToolsBar.in Stacks Up</h3>
+              </div>
+              <a href="#pricing" className="tb-btn tb-btn-lime tb-btn-sm">
+                Start From {formatMoney(minCrmPrice)}/mo <ArrowRight size={13} />
+              </a>
+            </div>
+            <table className="tb-compare-table">
+              <thead>
+                <tr>
+                  <th>Platform Capability</th>
+                  <th className="tb-compare-highlight" style={{ color: '#B8FF3B' }}>ToolsBar.in</th>
+                  <th>Individual Retail</th>
+                  <th>Typical Group Buys</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['Monthly Cost for 55+ Tools', `From ${formatMoney(minCrmPrice)}/mo`, `${formatMoney(52400)}+/mo`, '₹800 – ₹1,800/mo'],
+                  ['1-Click Cloud + Extension Sync', 'Included (v2.2.1)', 'Manual logins', 'Frequent cookie drops'],
+                  ['Session Isolation & Privacy', 'Cloud Sandbox Isolated', 'Dedicated', 'Shared browser leaks'],
+                  ['CRM Auto-Sync & Instant UPI', 'Instant Provisioning', 'Manual cards + FX fees', 'Manual WhatsApp delays'],
+                  ['Uptime SLA & Live Status', '99.95% Monitored', 'Varies by vendor', 'Unmonitored outages']
+                ].map(([cap, tb, retail, other], rIdx) => (
+                  <tr key={rIdx}>
+                    <td style={{ fontWeight: 600, color: '#FFFFFF' }}>{cap}</td>
+                    <td className="tb-compare-highlight">{tb}</td>
+                    <td style={{ color: 'var(--tb-text-muted)' }}>{retail}</td>
+                    <td style={{ color: 'var(--tb-text-dim)' }}>{other}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

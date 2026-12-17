@@ -848,3 +848,149 @@
   font-size: 13px;
   color: #E4E7E4;
 }
+
+
+/* ==========================================================================
+   Enhanced Dynamic Motion, Autoscroll Tool Cards & Modern Comparison Matrix
+   ========================================================================== */
+
+.tb-hero-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 34px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .tb-hero-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tb-hero-matrix-card {
+  position: relative;
+  border-radius: 24px;
+  padding: 22px;
+  background: linear-gradient(155deg, rgba(24, 29, 22, 0.96) 0%, rgba(12, 14, 12, 0.98) 65%, rgba(9, 10, 9, 1) 100%);
+  border: 1px solid rgba(184, 255, 59, 0.34);
+  box-shadow:
+    0 28px 65px rgba(0, 0, 0, 0.8),
+    0 0 42px rgba(184, 255, 59, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.tb-hero-matrix-card::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 240px;
+  height: 240px;
+  background: radial-gradient(circle, rgba(184, 255, 59, 0.2), transparent 70%);
+  pointer-events: none;
+  filter: blur(28px);
+}
+
+.tb-hero-app-tile {
+  border-radius: 14px;
+  padding: 12px 10px;
+  background: rgba(10, 11, 10, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.tb-hero-app-tile:hover,
+.tb-hero-app-tile.active {
+  transform: translateY(-2px);
+  border-color: rgba(184, 255, 59, 0.55);
+  background: rgba(184, 255, 59, 0.08);
+}
+
+/* Autoscroll Tool Cards Carousel (2-direction smooth infinite marquee) */
+.tb-autoscroll-wrap {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 0;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+.tb-autoscroll-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  animation: tbAutoScrollLeft 42s linear infinite;
+}
+
+.tb-autoscroll-track.reverse {
+  animation: tbAutoScrollRight 46s linear infinite;
+}
+
+.tb-autoscroll-wrap:hover .tb-autoscroll-track {
+  animation-play-state: paused;
+}
+
+@keyframes tbAutoScrollLeft {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes tbAutoScrollRight {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+.tb-scroll-tool-card {
+  width: 280px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  padding: 18px;
+  background: linear-gradient(145deg, #171A17 0%, #101210 60%, #0B0C0B 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tb-scroll-tool-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(184, 255, 59, 0.45);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.75), 0 0 28px rgba(184, 255, 59, 0.12);
+}
+
+/* Comparison Matrix Table */
+.tb-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.tb-compare-table th,
+.tb-compare-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: left;
+}
+
+.tb-compare-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9CA39C;
+  font-weight: 700;
+}
+
+.tb-compare-highlight {
+  background: rgba(184, 255, 59, 0.06);
+  color: #FFFFFF;
+  font-weight: 700;
+}

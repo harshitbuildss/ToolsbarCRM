@@ -4,10 +4,12 @@ import { UserButton, useAuth as useClerkAuth } from '@clerk/react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { getCrmHref, isPublicHost } from '../utils/domains';
+import { ToolIconBadge, getCategoryVisual } from '../utils/toolIcons';
 import PaymentSlideTray from '../components/PaymentSlideTray';
 import {
   Search, Sparkles, ShieldCheck, ExternalLink, Lock,
-  CheckCircle2, Menu, X, LayoutGrid, KeyRound, CreditCard, LogOut
+  CheckCircle2, Menu, X, LayoutGrid, KeyRound, CreditCard, LogOut,
+  Zap, Headphones, Clock
 } from 'lucide-react';
 import '../styles/members-dashboard.css';
 
@@ -38,6 +40,12 @@ export default function MembersDashboard() {
     try { return localStorage.getItem('toolsbar_clerk_token') || localStorage.getItem('toolsbar_token') || ''; } catch { return ''; }
   });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const clockTimer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(clockTimer);
+  }, []);
   const [crmProducts, setCrmProducts] = useState(() => {
     try {
       const c = sessionStorage.getItem('toolsbar_member_tools_cache');
@@ -230,9 +238,10 @@ export default function MembersDashboard() {
           </Link>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <Link to="/members-dashboard" className="tb-md-nav-item active"><LayoutGrid size={16} /> Tools Hub</Link>
+            <a href="#tools-hub" className="tb-md-nav-item active"><LayoutGrid size={16} /> Tools Hub</a>
+            <a href="#packages" className="tb-md-nav-item"><CreditCard size={16} /> Bundle Pricing</a>
             <Link to="/portal" className="tb-md-nav-item"><KeyRound size={16} /> Vault &amp; Support</Link>
-            <Link to="/store" className="tb-md-nav-item"><CreditCard size={16} /> Upgrade Plan</Link>
+            <Link to="/store" className="tb-md-nav-item"><Zap size={16} /> Upgrade Plan</Link>
             {isAdmin && (
               <>
                 <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '8px 0' }} />
@@ -252,26 +261,32 @@ export default function MembersDashboard() {
           </div>
         </div>
 
-        <div className="tb-md-ext-card">
-          <div style={{ fontSize: '12.5px', fontWeight: 700, color: extActive ? '#B8FF3B' : '#FCD34D', marginBottom: '4px' }}>
-            ● {extActive ? 'Extension Connected' : 'Extension Not Detected'}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="tb-md-ext-card">
+            <div style={{ fontSize: '12.5px', fontWeight: 700, color: extActive ? '#B8FF3B' : '#FCD34D', marginBottom: '4px' }}>
+              ● {extActive ? 'Extension Connected' : 'Extension Not Detected'}
+            </div>
+            <div style={{ fontSize: '11px', color: '#9CA39C', lineHeight: 1.45 }}>
+              {extActive ? '1-click tool access is ready.' : 'Load unpacked ToolsBar extension in Chrome.'}
+            </div>
           </div>
-          <div style={{ fontSize: '11px', color: '#9CA39C', lineHeight: 1.45 }}>
-            {extActive ? '1-click tool access is ready.' : 'Load unpacked ToolsBar extension in Chrome.'}
-          </div>
+
+          <Link to="/portal" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 12px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: '#D4D4D8', textDecoration: 'none', fontSize: '12px', fontWeight: 600 }}>
+            <Headphones size={14} color="#B8FF3B" /> Need Help? Support Desk
+          </Link>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <header style={{ height: '62px', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '0 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(10, 11, 10, 0.85)', backdropFilter: 'blur(16px)' }}>
+      {/* Scrollable Right Main Workspace */}
+      <div className="tb-md-main">
+        <header style={{ height: '62px', flexShrink: 0, position: 'sticky', top: 0, zIndex: 10, borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(10, 11, 10, 0.88)', backdropFilter: 'blur(16px)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <button className="mobile-menu-btn" style={{ background: '#141714', borderColor: 'rgba(255,255,255,0.1)', color: '#fff' }} onClick={() => setMobileOpen(true)}>
               <Menu size={18} />
             </button>
-            <div style={{ fontWeight: 700, fontSize: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '5px 12px', borderRadius: '999px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', fontSize: '12px', fontWeight: 600, color: '#E5E7EB' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '999px', background: '#B8FF3B', boxShadow: '0 0 10px #B8FF3B' }} />
-              ToolsBar Member Workspace
+              Secure Cloud Workspace
             </div>
           </div>
 
@@ -300,75 +315,193 @@ export default function MembersDashboard() {
             </div>
           )}
 
-          {/* Dynamic Obsidian Gradient Stat Cards */}
-          <div className="grid-cards-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', marginBottom: '24px' }}>
-            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Active Subscriptions</div>
-              <div style={{ fontSize: '28px', fontWeight: 800, marginTop: '4px', color: '#FFFFFF' }}>{stats.activeSubscriptions}</div>
+          {/* Hero Welcome Banner */}
+          <div className="tb-md-hero-banner">
+            <div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, color: '#B8FF3B', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '6px' }}>
+                ● Member Dashboard
+              </div>
+              <h1 style={{ fontSize: 'clamp(22px, 2.6vw, 30px)', fontWeight: 800, color: '#FFFFFF', marginBottom: '4px', letterSpacing: '-0.02em' }}>
+                Hello, {user?.name || user?.email?.split('@')[0] || 'Member'}
+              </h1>
+              <p style={{ fontSize: '13.5px', color: '#9CA39C' }}>
+                Launch 55+ SEO &amp; AI tools, manage subscriptions, and track cloud access from one workspace.
+              </p>
             </div>
-            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Unlocked Tools</div>
-              <div style={{ fontSize: '28px', fontWeight: 800, color: '#B8FF3B', marginTop: '4px' }}>{stats.unlockedTools} / {stats.totalTools}</div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <a href="#packages" className="tb-md-quick-tile">
+                <span style={{ fontSize: '11px', color: '#B8FF3B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Zap size={12} /> Instant Activation
+                </span>
+                <span style={{ fontSize: '13.5px', fontWeight: 700 }}>Buy or renew a plan</span>
+              </a>
+              <Link to="/portal" className="tb-md-quick-tile">
+                <span style={{ fontSize: '11px', color: '#38BDF8', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <KeyRound size={12} /> Vault &amp; HelpDesk
+                </span>
+                <span style={{ fontSize: '13.5px', fontWeight: 700 }}>Invoices &amp; Support</span>
+              </Link>
             </div>
-            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Extension Status</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: extActive ? '#B8FF3B' : '#fbbf24', marginTop: '10px' }}>
-                {extActive ? '● Connected' : '○ Not Detected'}
+          </div>
+
+          {/* Account Overview & Live Clock Split Grid */}
+          <div className="tb-md-overview-grid">
+            {/* Left: Member Profile + Active Subscriptions */}
+            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'rgba(184, 255, 59, 0.16)', border: '1px solid rgba(184, 255, 59, 0.4)', color: '#B8FF3B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '18px' }}>
+                    {(user?.name || user?.email || 'T').charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '16.5px', fontWeight: 800, color: '#FFFFFF' }}>{user?.name || 'ToolsBar Member'}</div>
+                    <div style={{ fontSize: '12.5px', color: '#9CA39C' }}>{user?.email || 'Active Cloud Account'}</div>
+                  </div>
+                </div>
+                <span className="tb-md-pill tb-md-pill-lime">
+                  {activeSubs.length > 0 ? `${activeSubs.length} ACTIVE PLAN${activeSubs.length > 1 ? 'S' : ''}` : (user?.status || 'ACTIVE')}
+                </span>
+              </div>
+
+              <div style={{ background: 'rgba(10, 11, 10, 0.65)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '14px 16px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#E5E7EB', marginBottom: '8px' }}>Your Subscriptions</div>
+                {activeSubs.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {activeSubs.slice(0, 2).map((sub) => (
+                      <div key={sub._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                        <span style={{ fontWeight: 700, color: '#FFFFFF' }}>{sub.product?.title || 'Membership Plan'}</span>
+                        <span style={{ fontSize: '11.5px', color: '#B8FF3B', fontWeight: 600 }}>
+                          {sub.currentPeriodEnd ? `Until ${new Date(sub.currentPeriodEnd).toLocaleDateString()}` : 'Active'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12.5px', color: '#9CA39C' }}>
+                      {stats.activeSubscriptions > 0 ? `${stats.activeSubscriptions} subscription(s) synced` : 'Activate a CRM package below to unlock all tools'}
+                    </span>
+                    <a href="#packages" className="tb-md-btn-lime" style={{ padding: '6px 12px', fontSize: '11.5px' }}>View Plans</a>
+                  </div>
+                )}
               </div>
             </div>
-            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#9CA39C' }}>Account Health</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: '#B8FF3B', marginTop: '10px' }}>{user?.status || 'ACTIVE'}</div>
+
+            {/* Right: Live Greeting, Clock & 3 KPI Tiles */}
+            <div className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                <div>
+                  <div style={{ fontSize: '18px', fontWeight: 800, color: '#B8FF3B' }}>
+                    {now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'}
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#9CA39C', marginTop: '2px' }}>
+                    {now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  </div>
+                </div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#9CA39C' }}>
+                  <Clock size={12} color="#B8FF3B" /> Local time
+                </div>
+              </div>
+
+              <div className="tb-mono" style={{ fontSize: '30px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.02em' }}>
+                {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>
+                <div style={{ background: 'rgba(10,11,10,0.65)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#B8FF3B' }}>{stats.unlockedTools}/{stats.totalTools}</div>
+                  <div style={{ fontSize: '10.5px', color: '#9CA39C' }}>TOOLS</div>
+                </div>
+                <div style={{ background: 'rgba(10,11,10,0.65)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#FFFFFF' }}>99.9%</div>
+                  <div style={{ fontSize: '10.5px', color: '#9CA39C' }}>UPTIME</div>
+                </div>
+                <div style={{ background: 'rgba(10,11,10,0.65)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', padding: '10px 12px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: extActive ? '#B8FF3B' : '#fbbf24', marginTop: '2px' }}>
+                    {extActive ? 'READY' : 'SETUP'}
+                  </div>
+                  <div style={{ fontSize: '10.5px', color: '#9CA39C', marginTop: '2px' }}>EXTENSION</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Search & Category Filter */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {categories.map(c => (
-                <button
-                  key={c}
-                  onClick={() => setCategory(c)}
-                  className="btn btn-sm"
-                  style={{
-                    background: category === c ? '#B8FF3B' : '#131513',
-                    color: category === c ? '#0A0B0A' : '#9CA39C',
-                    fontWeight: category === c ? 800 : 600,
-                    borderColor: category === c ? '#B8FF3B' : 'rgba(255,255,255,0.08)'
-                  }}
-                >
-                  {c}
-                </button>
-              ))}
+          {/* Browse Categories Card + Search (Scrollable Right Section) */}
+          <div id="tools-hub" className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '22px', marginBottom: '22px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF' }}>Browse Categories</h2>
+                <p style={{ fontSize: '12.5px', color: '#9CA39C' }}>Choose your tool category or search across all synced apps</p>
+              </div>
+              <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
+                <Search size={14} color="#6E736E" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+                <input
+                  placeholder="Search any tool..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: '10px', background: '#0A0B0A', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', outline: 'none' }}
+                />
+              </div>
             </div>
-            <div style={{ position: 'relative', width: '260px', maxWidth: '100%' }}>
-              <Search size={14} color="#6E736E" style={{ position: 'absolute', left: '12px', top: '11px' }} />
-              <input
-                placeholder="Search tools..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: '10px', background: '#131513', border: '1px solid rgba(255,255,255,0.09)', color: '#fff', outline: 'none' }}
-              />
+
+            <div className="tb-md-cat-grid">
+              {categories.map(c => {
+                const count = c === 'ALL' ? tools.length : tools.filter(t => t.category === c).length;
+                const { Icon, color, bg, border } = getCategoryVisual(c);
+                const isActive = category === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCategory(c)}
+                    className={`tb-md-cat-card ${isActive ? 'active' : ''}`}
+                  >
+                    <div
+                      style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '11px',
+                        background: bg,
+                        border: `1px solid ${border}`,
+                        color,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF' }}>
+                      {c === 'ALL' ? 'All Tools' : c}
+                    </div>
+                    <span className="tb-md-count-badge">{count}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Your Tools Grid (Dark Obsidian Dynamic Gradient Cards) */}
+          {/* Your Tools Grid (Custom Icons + Refined Dark Obsidian Gradient Cards) */}
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: '#9CA39C' }}>Loading tools...</div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
               {filtered.map(t => (
-                <div key={t._id} className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+                <div key={t._id} className="tb-md-card" onMouseMove={handleCardSpot} style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '6px' }}>
-                      <span className="tb-md-pill tb-md-pill-cat">{t.category}</span>
-                      {t.unlocked ? (
-                        <span className="tb-md-pill tb-md-pill-lime"><CheckCircle2 size={10} /> UNLOCKED</span>
-                      ) : (
-                        <span className="tb-md-pill tb-md-pill-locked"><Lock size={10} /> LOCKED</span>
-                      )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px', gap: '8px' }}>
+                      <ToolIconBadge name={t.displayName || t.productName} category={t.category} size={46} iconSize={22} radius={13} />
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px' }}>
+                        {t.unlocked ? (
+                          <span className="tb-md-pill tb-md-pill-lime"><CheckCircle2 size={10} /> ACTIVE</span>
+                        ) : (
+                          <span className="tb-md-pill tb-md-pill-locked"><Lock size={10} /> LOCKED</span>
+                        )}
+                        <span className="tb-md-pill tb-md-pill-cat">{t.category}</span>
+                      </div>
                     </div>
-                    <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: '#fff', marginBottom: '2px', lineHeight: 1.3 }}>{t.displayName}</h3>
+                    <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#fff', marginBottom: '2px', lineHeight: 1.3 }}>{t.displayName}</h3>
                   </div>
 
                   {t.unlocked ? (
@@ -459,7 +592,7 @@ export default function MembersDashboard() {
 
           {/* CRM Packages & Active Subscriptions */}
           {crmProducts.length > 0 && (
-            <section style={{ marginTop: '34px' }}>
+            <section id="packages" style={{ marginTop: '34px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
                 <div>
                   <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF' }}>CRM Membership Packages</h2>

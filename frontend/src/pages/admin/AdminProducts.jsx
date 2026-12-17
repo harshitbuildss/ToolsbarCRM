@@ -12,9 +12,10 @@ export default function AdminProducts() {
 
   const [form, setForm] = useState({
     title: '', slug: '', description: '', category: 'Membership',
-    price: 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
+    price: 399, retailPrice: 0, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
     trialDays: 0, featuresText: '', protectedResources: [],
     isBundle: false, bundledProducts: [], isPopular: false,
+    showOnLanding: true, displayType: 'PACKAGE',
     paymentLink: '', customQrCodeUrl: ''
   });
 
@@ -38,9 +39,10 @@ export default function AdminProducts() {
     setEditId(null);
     setForm({
       title: '', slug: '', description: '', category: asBundle ? 'Bundle Package' : 'Membership',
-      price: asBundle ? 999 : 399, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
+      price: asBundle ? 999 : 399, retailPrice: 0, currency: 'INR', billingType: 'RECURRING', billingInterval: 'MONTH',
       trialDays: 0, featuresText: '', protectedResources: [],
       isBundle: asBundle, bundledProducts: [], isPopular: false,
+      showOnLanding: true, displayType: 'PACKAGE',
       paymentLink: '', customQrCodeUrl: ''
     });
     setModalOpen(true);
@@ -54,6 +56,7 @@ export default function AdminProducts() {
       description: p.description || '',
       category: p.category || 'Membership',
       price: p.price,
+      retailPrice: p.retailPrice || 0,
       currency: p.currency || 'INR',
       billingType: p.billingType || 'RECURRING',
       billingInterval: p.billingInterval || 'MONTH',
@@ -63,10 +66,22 @@ export default function AdminProducts() {
       isBundle: Boolean(p.isBundle),
       bundledProducts: (p.bundledProducts || []).map(bp => bp._id || bp),
       isPopular: Boolean(p.isPopular),
+      showOnLanding: p.showOnLanding !== false,
+      displayType: p.displayType || 'PACKAGE',
       paymentLink: p.paymentLink || '',
       customQrCodeUrl: p.customQrCodeUrl || ''
     });
     setModalOpen(true);
+  };
+
+  const toggleLandingVisibility = async (p) => {
+    try {
+      await api.put(`/admin/products/${p._id}`, { showOnLanding: p.showOnLanding === false });
+      load();
+      try { new BroadcastChannel('toolsbar_sync').postMessage('products_updated'); } catch {}
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to update landing page visibility.');
+    }
   };
 
   const handleSave = async (e) => {
@@ -74,6 +89,7 @@ export default function AdminProducts() {
     const payload = {
       ...form,
       price: Number(form.price),
+      retailPrice: Number(form.retailPrice) || 0,
       trialDays: Number(form.trialDays),
       features: form.featuresText.split('\n').map(s => s.trim()).filter(Boolean)
     };
@@ -134,7 +150,7 @@ export default function AdminProducts() {
             <tr>
               <th>Product / Bundle</th>
               <th>Pricing</th>
-              <th>Billing</th>
+              <th>Landing Page</th>
               <th>Includes (Content / Bundled)</th>
               <th>Active Subs</th>
               <th>Actions</th>
@@ -151,10 +167,22 @@ export default function AdminProducts() {
                     {p.isBundle && <span className="pill pill-purple">Bundle</span>}
                     {p.isPopular && <span className="pill pill-amber">Popular</span>}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#6b7280' }}>/{p.slug}</div>
+                  <div style={{ fontSize: '12px', color: '#6b7280' }}>/{p.slug} • {p.category}</div>
                 </td>
-                <td style={{ fontWeight: 700 }}>{p.price} {p.currency}</td>
-                <td><span className="pill pill-blue">{p.billingInterval}</span></td>
+                <td style={{ fontWeight: 700 }}>
+                  {p.price} {p.currency} <span style={{ fontSize: '11px', color: '#6b7280', fontWeight: 500 }}>/{p.billingInterval}</span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => toggleLandingVisibility(p)}
+                    className={`pill ${p.showOnLanding !== false ? 'pill-green' : 'pill-gray'}`}
+                    style={{ border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                    title="Click to toggle visibility on toolsbar.in landing page"
+                  >
+                    {p.showOnLanding !== false ? `Live (${p.displayType || 'PACKAGE'})` : 'Hidden'}
+                  </button>
+                </td>
                 <td>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                     {(p.bundledProducts || []).map(bp => (
@@ -199,6 +227,11 @@ export default function AdminProducts() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                 <input className="input" type="number" step="0.01" required placeholder="Price" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
+                <input className="input" type="number" step="0.01" placeholder="Retail Price (optional)" value={form.retailPrice} onChange={e => setForm({ ...form, retailPrice: e.target.value })} />
+                <input className="input" placeholder="Category (SEO, AI, Design...)" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <select className="input" value={form.currency} onChange={e => setForm({ ...form, currency: e.target.value })}>
                   <option value="INR">INR (₹)</option>
                   <option value="USD">USD ($)</option>
@@ -209,6 +242,18 @@ export default function AdminProducts() {
                   <option value="QUARTER">Quarterly</option>
                   <option value="YEAR">Yearly</option>
                   <option value="LIFETIME">Lifetime</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px 12px', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                  <input type="checkbox" checked={form.showOnLanding} onChange={e => setForm({ ...form, showOnLanding: e.target.checked })} />
+                  Show on Landing Page (toolsbar.in)
+                </label>
+                <select className="input" value={form.displayType} onChange={e => setForm({ ...form, displayType: e.target.value })}>
+                  <option value="PACKAGE">Display as Pricing Package</option>
+                  <option value="TOOL">Display as Tool Card</option>
+                  <option value="BOTH">Display as Both Tool &amp; Package</option>
                 </select>
               </div>
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SignIn, SignUp } from '@clerk/react';
 import { useAuth } from '../context/AuthContext';
@@ -108,8 +108,26 @@ const clerkAppearance = {
 function AuthShell({ children, subtitle }) {
   const crmHost = isCrmHost();
   const homeHref = getStorefrontHref('/');
+  const shellRef = useRef(null);
+
+  useEffect(() => {
+    const root = shellRef.current;
+    if (!root) return;
+    const hideDevBadge = () => {
+      root.querySelectorAll('p, span, div').forEach((el) => {
+        if (el.children.length === 0 && /^development mode$/i.test((el.textContent || '').trim())) {
+          el.style.display = 'none';
+        }
+      });
+    };
+    hideDevBadge();
+    const obs = new MutationObserver(hideDevBadge);
+    obs.observe(root, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, []);
+
   return (
-    <div style={{
+    <div ref={shellRef} style={{
       minHeight: '100vh',
       background: 'radial-gradient(circle at 50% 0%, rgba(184, 255, 59, 0.12) 0%, rgba(10, 11, 10, 1) 52%)',
       backgroundColor: '#0A0B0A',
@@ -209,6 +227,7 @@ function AuthShell({ children, subtitle }) {
         .cl-formResendCodeLink, .cl-formFieldAction { color: #B8FF3B !important; }
         .cl-formFieldErrorText, .cl-alertText { color: #FCA5A5 !important; }
         .cl-footer { background: #131513 !important; }
+        .cl-internal-b3fm6y, .cl-footer > div:nth-child(2) { display: none !important; }
       `}</style>
 
       {children}

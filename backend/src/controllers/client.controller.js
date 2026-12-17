@@ -7,6 +7,7 @@ import Ticket from '../models/Ticket.js';
 import User from '../models/User.js';
 import { Affiliate, AffiliateCommission } from '../models/Affiliate.js';
 import BuyButton from '../models/BuyButton.js';
+import SiteSettings from '../models/SiteSettings.js';
 import { logActivity, generateInvoiceNumber } from '../utils/logger.js';
 import { decryptPayload } from '../utils/crypto.js';
 

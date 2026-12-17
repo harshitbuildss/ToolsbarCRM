@@ -35,10 +35,12 @@ export const getAdminProducts = async (req, res) => {
 export const createProduct = async (req, res) => {
   try {
     const {
-      title, slug, description, category, price, currency = 'INR',
+      title, slug, description, category, price, retailPrice = 0, currency = 'INR',
       billingType = 'RECURRING', billingInterval = 'MONTH',
       trialDays = 0, features = [], protectedResources = [],
-      isBundle = false, bundledProducts = [], isPopular = false
+      isBundle = false, bundledProducts = [], isPopular = false,
+      showOnLanding = true, displayType = 'PACKAGE',
+      paymentLink = '', customQrCodeUrl = '', sortOrder = 0
     } = req.body;
 
     if (!title || !slug) return res.status(400).json({ error: 'Title and slug are required.' });
@@ -49,6 +51,7 @@ export const createProduct = async (req, res) => {
       description,
       category,
       price: Number(price) || 0,
+      retailPrice: Number(retailPrice) || 0,
       currency,
       billingType,
       billingInterval,
@@ -57,7 +60,12 @@ export const createProduct = async (req, res) => {
       protectedResources,
       isBundle: Boolean(isBundle),
       bundledProducts: isBundle ? bundledProducts : [],
-      isPopular
+      isPopular: Boolean(isPopular),
+      showOnLanding: showOnLanding !== false,
+      displayType: ['PACKAGE', 'TOOL', 'BOTH'].includes(displayType) ? displayType : 'PACKAGE',
+      paymentLink,
+      customQrCodeUrl,
+      sortOrder: Number(sortOrder) || 0
     });
 
     await logActivity({
@@ -76,7 +84,10 @@ export const createProduct = async (req, res) => {
 export const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const product = await Product.findByIdAndUpdate(id, req.body, { new: true })
+    const updates = { ...req.body };
+    if (updates.price !== undefined) updates.price = Number(updates.price) || 0;
+    if (updates.retailPrice !== undefined) updates.retailPrice = Number(updates.retailPrice) || 0;
+    const product = await Product.findByIdAndUpdate(id, updates, { new: true })
       .populate('protectedResources', 'title resourceType');
     if (!product) return res.status(404).json({ error: 'Product not found.' });
 
