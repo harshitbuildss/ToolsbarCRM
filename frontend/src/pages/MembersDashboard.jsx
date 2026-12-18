@@ -176,7 +176,7 @@ export default function MembersDashboard() {
       } catch {}
     };
 
-    const timer = setInterval(checkSync, 15000);
+    const timer = setInterval(checkSync, 30000);
     window.addEventListener('focus', checkSync);
     let bc = null;
     try {

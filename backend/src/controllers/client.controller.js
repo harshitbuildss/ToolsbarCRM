@@ -10,9 +10,15 @@ import BuyButton from '../models/BuyButton.js';
 import SiteSettings from '../models/SiteSettings.js';
 import { logActivity, generateInvoiceNumber } from '../utils/logger.js';
 import { decryptPayload } from '../utils/crypto.js';
+import { redisGetJson, redisSetJson } from '../utils/redis.js';
 
 export const getStorefrontProducts = async (req, res) => {
   try {
+    const cached = await redisGetJson('tb:storefront_products');
+    if (cached) {
+      return res.json(cached);
+    }
+
     const [products, settings] = await Promise.all([
       Product.find({ isActive: true })
         .populate('protectedResources', 'title resourceType slug')
@@ -23,11 +29,14 @@ export const getStorefrontProducts = async (req, res) => {
         .select('universalQrUrl universalUpiId')
         .lean()
     ]);
-    res.json({
+
+    const payload = {
       products,
       universalQrUrl: settings?.universalQrUrl || '',
       universalUpiId: settings?.universalUpiId || ''
-    });
+    };
+    await redisSetJson('tb:storefront_products', payload, 300);
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ error: 'Failed to load products.' });
   }

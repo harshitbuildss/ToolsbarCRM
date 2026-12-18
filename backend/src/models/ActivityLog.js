@@ -15,4 +15,7 @@ const activityLogSchema = new mongoose.Schema({
   timestamps: true
 });
 
+// Auto-prune logs after 30 days to keep MongoDB M0 storage well below 512MB
+activityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
+
 export default mongoose.model('ActivityLog', activityLogSchema);

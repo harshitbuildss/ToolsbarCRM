@@ -5,6 +5,9 @@ import Order from '../models/Order.js';
 import Subscription from '../models/Subscription.js';
 import { logActivity } from '../utils/logger.js';
 import { encryptPayload, decryptPayload } from '../utils/crypto.js';
+import { redisDel } from '../utils/redis.js';
+
+const invalidateCatalogCache = () => redisDel('tb:member_catalog', 'tb:storefront_products', 'tb:sync_version');
 
 // --- PRODUCTS ---
 export const getAdminProducts = async (req, res) => {
@@ -75,6 +78,7 @@ export const createProduct = async (req, res) => {
       details: `${product.title} (${product.price} ${product.currency})`
     });
 
+    await invalidateCatalogCache();
     res.status(201).json({ product });
   } catch (err) {
     res.status(500).json({ error: 'Failed to create product. Slug may already exist.' });
@@ -98,6 +102,7 @@ export const updateProduct = async (req, res) => {
       details: product.title
     });
 
+    await invalidateCatalogCache();
     res.json({ product });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update product.' });
@@ -107,6 +112,7 @@ export const updateProduct = async (req, res) => {
 export const deleteProduct = async (req, res) => {
   try {
     await Product.findByIdAndDelete(req.params.id);
+    await invalidateCatalogCache();
     res.json({ message: 'Product deleted.' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete product.' });
@@ -240,6 +246,7 @@ export const createResource = async (req, res) => {
       details: `${resource.title} [${resource.resourceType}]`
     });
 
+    await invalidateCatalogCache();
     res.status(201).json({ resource });
   } catch (err) {
     res.status(500).json({ error: 'Failed to create resource.' });
@@ -268,6 +275,7 @@ export const updateResource = async (req, res) => {
         );
       }
     }
+    await invalidateCatalogCache();
     res.json({ resource });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update resource.' });
@@ -278,6 +286,7 @@ export const deleteResource = async (req, res) => {
   try {
     await ProtectedResource.findByIdAndDelete(req.params.id);
     await Product.updateMany({}, { $pull: { protectedResources: req.params.id } });
+    await invalidateCatalogCache();
     res.json({ message: 'Resource deleted.' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete resource.' });

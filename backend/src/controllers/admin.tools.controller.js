@@ -6,6 +6,7 @@ import Subscription from '../models/Subscription.js';
 import SiteSettings from '../models/SiteSettings.js';
 import { encryptPayload, decryptPayload } from '../utils/crypto.js';
 import { logActivity } from '../utils/logger.js';
+import { redisGetJson, redisSetJson, redisDel } from '../utils/redis.js';
 
 // --- ADMIN / SUPERADMIN: COOKIES UPDATE PANEL CRUD ---
 export const getAdminToolSessions = async (req, res) => {
@@ -63,6 +64,8 @@ export const createToolSession = async (req, res) => {
       lastUpdatedBy: req.user.email
     });
 
+    await redisDel(`tb:ext_session:${session.productName.toLowerCase()}`, 'tb:sync_version', 'tb:member_catalog');
+
     await logActivity({
       userId: req.user._id,
       actorEmail: req.user.email,
@@ -91,6 +94,8 @@ export const updateToolSession = async (req, res) => {
 
     if (!updated) return res.status(404).json({ error: 'Tool session not found.' });
 
+    await redisDel(`tb:ext_session:${updated.productName.toLowerCase()}`, 'tb:sync_version', 'tb:member_catalog');
+
     await logActivity({
       userId: req.user._id,
       actorEmail: req.user.email,
@@ -107,7 +112,12 @@ export const updateToolSession = async (req, res) => {
 
 export const deleteToolSession = async (req, res) => {
   try {
-    await ToolSession.findByIdAndDelete(req.params.id);
+    const deleted = await ToolSession.findByIdAndDelete(req.params.id);
+    if (deleted?.productName) {
+      await redisDel(`tb:ext_session:${deleted.productName.toLowerCase()}`, 'tb:sync_version', 'tb:member_catalog');
+    } else {
+      await redisDel('tb:sync_version', 'tb:member_catalog');
+    }
     res.json({ message: 'Tool session deleted.' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete tool session.' });
@@ -139,18 +149,29 @@ async function getUnlockedProductIdsForUser(user) {
 export const getMemberTools = async (req, res) => {
   try {
     const now = new Date();
-    const isAdminUser = ['SUPER_ADMIN', 'ADMIN'].includes(req.user.role);
+    const cachedCatalog = await redisGetJson('tb:member_catalog');
 
-    const [activeSubs, allResources, allCloudTools, allProducts] = await Promise.all([
+    const [activeSubs, catalog] = await Promise.all([
       Subscription.find({
         user: req.user._id,
         status: 'ACTIVE',
         currentPeriodEnd: { $gte: now }
       }).populate('product', 'isBundle bundledProducts protectedResources title').lean(),
-      ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 }).lean(),
-      CloudTool.find({ isActive: true }).select('-cookieData').populate('linkedProducts', 'title').sort({ displayName: 1 }).lean(),
-      Product.find({ isActive: true }).select('title description price currency billingInterval paymentLink customQrCodeUrl protectedResources isBundle bundledProducts features').lean()
+      cachedCatalog
+        ? Promise.resolve(cachedCatalog)
+        : Promise.all([
+            ProtectedResource.find({ isActive: true, hideFromDashboard: { $ne: true } }).select('-payload').sort({ createdAt: -1 }).lean(),
+            CloudTool.find({ isActive: true }).select('-cookieData').populate('linkedProducts', 'title').sort({ displayName: 1 }).lean(),
+            Product.find({ isActive: true }).select('title description price currency billingInterval paymentLink customQrCodeUrl protectedResources isBundle bundledProducts features').lean(),
+            SiteSettings.findOne({ key: 'global' }).select('universalQrUrl universalUpiId').lean()
+          ]).then(async ([allResources, allCloudTools, allProducts, settings]) => {
+            const nextCatalog = { allResources, allCloudTools, allProducts, settings };
+            await redisSetJson('tb:member_catalog', nextCatalog, 300);
+            return nextCatalog;
+          })
     ]);
+
+    const { allResources, allCloudTools, allProducts, settings } = catalog;
 
     // Expand active product IDs (including bundled products) & unlocked resource IDs
     const activeProductIds = new Set();
@@ -215,9 +236,6 @@ export const getMemberTools = async (req, res) => {
 
     // ToolSession entries power buttons inside main product pages (e.g. Server 1/Server 2) without creating separate dashboard cards
     const tools = [...crmTools, ...cloudTools];
-    const settings = await SiteSettings.findOne({ key: 'global' })
-      .select('universalQrUrl universalUpiId')
-      .lean();
 
     res.json({
       tools,
@@ -239,21 +257,35 @@ export const getMemberTools = async (req, res) => {
 
 export const getSyncVersion = async (req, res) => {
   try {
-    const [sub, prod, resDoc, ts, ct] = await Promise.all([
+    const globalCached = await redisGetJson('tb:sync_version');
+    const [sub, globalMeta] = await Promise.all([
       Subscription.findOne({ user: req.user._id }).sort({ updatedAt: -1 }).select('updatedAt status').lean(),
-      Product.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
-      ProtectedResource.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
-      ToolSession.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
-      CloudTool.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean()
+      globalCached
+        ? Promise.resolve(globalCached)
+        : Promise.all([
+            Product.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
+            ProtectedResource.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
+            ToolSession.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean(),
+            CloudTool.findOne({}).sort({ updatedAt: -1 }).select('updatedAt').lean()
+          ]).then(async ([prod, resDoc, ts, ct]) => {
+            const meta = {
+              p: prod?.updatedAt ? new Date(prod.updatedAt).getTime() : 0,
+              r: resDoc?.updatedAt ? new Date(resDoc.updatedAt).getTime() : 0,
+              t: ts?.updatedAt ? new Date(ts.updatedAt).getTime() : 0,
+              c: ct?.updatedAt ? new Date(ct.updatedAt).getTime() : 0
+            };
+            await redisSetJson('tb:sync_version', meta, 15);
+            return meta;
+          })
     ]);
 
     const parts = [
       sub?.updatedAt ? new Date(sub.updatedAt).getTime() : 0,
       sub?.status || '',
-      prod?.updatedAt ? new Date(prod.updatedAt).getTime() : 0,
-      resDoc?.updatedAt ? new Date(resDoc.updatedAt).getTime() : 0,
-      ts?.updatedAt ? new Date(ts.updatedAt).getTime() : 0,
-      ct?.updatedAt ? new Date(ct.updatedAt).getTime() : 0
+      globalMeta.p,
+      globalMeta.r,
+      globalMeta.t,
+      globalMeta.c
     ];
 
     res.json({ version: parts.join(':') });
@@ -265,9 +297,22 @@ export const getSyncVersion = async (req, res) => {
 export const getExtensionSessionByProductName = async (req, res) => {
   try {
     const rawName = decodeURIComponent(req.params.productName || '').trim();
-    const escaped = rawName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const tool = await ToolSession.findOne({ productName: { $regex: new RegExp(`^${escaped}$`, 'i') }, isActive: true });
-    if (!tool) return res.status(404).json({ error: 'Tool session not found.' });
+    const cacheKey = `tb:ext_session:${rawName.toLowerCase()}`;
+    let tool = await redisGetJson(cacheKey);
+
+    if (!tool) {
+      const escaped = rawName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const doc = await ToolSession.findOne({ productName: { $regex: new RegExp(`^${escaped}$`, 'i') }, isActive: true }).lean();
+      if (!doc) return res.status(404).json({ error: 'Tool session not found.' });
+      tool = {
+        productName: doc.productName,
+        redirectUrl: doc.redirectUrl,
+        dataType: doc.dataType,
+        sessionData: doc.sessionData,
+        linkedProducts: (doc.linkedProducts || []).map(id => String(id))
+      };
+      await redisSetJson(cacheKey, tool, 3600);
+    }
 
     const allowedProductIds = await getUnlockedProductIdsForUser(req.user);
     if (allowedProductIds !== null && (tool.linkedProducts || []).length > 0) {
