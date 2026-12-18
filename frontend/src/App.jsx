@@ -7,6 +7,7 @@ import { isCrmHost, getStorefrontHref } from './utils/domains';
 const LoginPage = lazy(() => import('./pages/AuthPages').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('./pages/AuthPages').then(m => ({ default: m.RegisterPage })));
 const Storefront = lazy(() => import('./pages/Storefront'));
+const ToolsDirectoryPage = lazy(() => import('./pages/ToolsDirectoryPage'));
 const ClientPortal = lazy(() => import('./pages/ClientPortal'));
 const BuyButtonPage = lazy(() => import('./pages/BuyButtonPage'));
 const ProtectedPageView = lazy(() => import('./pages/ProtectedPageView'));
@@ -84,6 +85,14 @@ export default function App() {
               crmOnlyHost
                 ? <ExternalRedirect to={getStorefrontHref('/')} />
                 : <PageMeta title="ToolsBar.in — Storefront" badge="T" color="#B8FF3B"><Storefront /></PageMeta>
+            }
+          />
+          <Route
+            path="/tools"
+            element={
+              crmOnlyHost
+                ? <ExternalRedirect to={getStorefrontHref('/tools')} />
+                : <PageMeta title="55+ Tools & Bundles — ToolsBar.in" badge="T" color="#B8FF3B"><ToolsDirectoryPage /></PageMeta>
             }
           />
           <Route path="/download-extension" element={<PageMeta title="Download Extension" badge="E" color="#0ea5e9"><ExtensionDownloadPage /></PageMeta>} />

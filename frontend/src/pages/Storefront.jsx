@@ -29,17 +29,34 @@ import '../styles/landing.css';
 
 const USD_RATE = 84;
 
+const DUMMY_FALLBACK_CATALOG = [
+  { _id: 'demo-pkg-1', title: 'Starter SEO Pack', slug: 'starter-seo', category: 'SEO', price: 299, retailPrice: 12000, billingInterval: 'MONTH', isBundle: true, displayType: 'PACKAGE', showOnLanding: true, description: 'Essential SEO & keyword research bundle for freelancers.', features: ['Semrush Guru Cloud', 'Ubersuggest Unlimited', 'Moz Pro Access', '24/7 Cloud Sync'] },
+  { _id: 'demo-pkg-2', title: 'Master AI & SEO Vault', slug: 'master-pack', category: 'Bundle Package', price: 499, retailPrice: 45000, billingInterval: 'MONTH', isBundle: true, isPopular: true, displayType: 'PACKAGE', showOnLanding: true, description: 'All-in-one agency vault with AI + SEO + Design suites.', features: ['ChatGPT Pro & Claude Pro', 'Semrush Guru + Ahrefs', 'Envato Elements + Canva Pro', 'Priority 1-Click Cloud'] },
+  { _id: 'demo-pkg-3', title: 'Creator Design Pack', slug: 'creator-pack', category: 'Design', price: 349, retailPrice: 18000, billingInterval: 'MONTH', isBundle: true, displayType: 'PACKAGE', showOnLanding: true, description: 'Unlimited stock assets, video templates, and AI design.', features: ['Envato Elements Cloud', 'Canva Pro Team', 'Freepik Premium+', 'Midjourney Studio'] },
+  { _id: 'demo-t-1', title: 'ChatGPT Pro', category: 'AI', price: 199, retailPrice: 17500, billingInterval: 'MONTH', displayType: 'TOOL', showOnLanding: true, description: 'GPT-4o & reasoning models in isolated cloud workspace.' },
+  { _id: 'demo-t-2', title: 'Semrush Guru', category: 'SEO', price: 249, retailPrice: 20800, billingInterval: 'MONTH', displayType: 'TOOL', showOnLanding: true, description: 'Keyword magic, backlink audit, and competitor spy.' },
+  { _id: 'demo-t-3', title: 'Envato Elements', category: 'Assets', price: 179, retailPrice: 2700, billingInterval: 'MONTH', displayType: 'TOOL', showOnLanding: true, description: 'Unlimited stock videos, templates, fonts, and graphics.' },
+  { _id: 'demo-t-4', title: 'Claude Pro', category: 'AI', price: 199, retailPrice: 1750, billingInterval: 'MONTH', displayType: 'TOOL', showOnLanding: true, description: 'Anthropic Claude 3.7 Sonnet & Opus coding workspace.' },
+  { _id: 'demo-t-5', title: 'Canva Pro', category: 'Design', price: 129, retailPrice: 999, billingInterval: 'MONTH', displayType: 'TOOL', showOnLanding: true, description: 'Brand kits, magic resize, and pro design assets.' }
+];
+
+const readStorefrontCache = () => {
+  try {
+    const raw = localStorage.getItem('toolsbar_storefront_cache_v2');
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return null;
+};
+
 export default function Storefront() {
-  const [products, setProducts] = useState(() => {
-    try {
-      const cached = sessionStorage.getItem('toolsbar_storefront_products');
-      return cached ? JSON.parse(cached) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [universalQrUrl, setUniversalQrUrl] = useState('');
-  const [universalUpiId, setUniversalUpiId] = useState('');
+  const initialCache = useMemo(() => readStorefrontCache(), []);
+  const [products, setProducts] = useState(() =>
+    Array.isArray(initialCache?.products) && initialCache.products.length > 0
+      ? initialCache.products
+      : DUMMY_FALLBACK_CATALOG
+  );
+  const [universalQrUrl, setUniversalQrUrl] = useState(() => initialCache?.universalQrUrl || '');
+  const [universalUpiId, setUniversalUpiId] = useState(() => initialCache?.universalUpiId || '');
   const [trayItem, setTrayItem] = useState(null);
   const [currency, setCurrency] = useState('INR');
   const [couponCode, setCouponCode] = useState('');
@@ -81,10 +98,14 @@ export default function Storefront() {
       api
         .get('/client/products')
         .then((res) => {
-          if (Array.isArray(res.data?.products)) {
+          if (Array.isArray(res.data?.products) && res.data.products.length > 0) {
             setProducts(res.data.products);
             try {
-              sessionStorage.setItem('toolsbar_storefront_products', JSON.stringify(res.data.products));
+              localStorage.setItem('toolsbar_storefront_cache_v2', JSON.stringify({
+                products: res.data.products,
+                universalQrUrl: res.data.universalQrUrl || '',
+                universalUpiId: res.data.universalUpiId || ''
+              }));
             } catch {}
           }
           if (res.data?.universalQrUrl !== undefined) {
@@ -128,7 +149,7 @@ export default function Storefront() {
     );
     els.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [activeCategory, toolSearch]);
+  }, [activeCategory, toolSearch, products]);
 
   const formatMoney = (amountInInr) => {
     if (currency === 'USD') {
@@ -238,16 +259,29 @@ export default function Storefront() {
   );
 
   const landingPackages = useMemo(() => {
+    const bundles = landingItems.filter((p) => p.isBundle);
+    if (bundles.length > 0) return bundles.slice(0, 4);
     const pkgs = landingItems.filter((p) => (p.displayType || 'PACKAGE') !== 'TOOL');
-    return pkgs.length > 0 ? pkgs : landingItems;
+    return (pkgs.length > 0 ? pkgs : landingItems).slice(0, 4);
   }, [landingItems]);
 
   const landingTools = useMemo(() => {
     const explicitTools = landingItems.filter(
-      (p) => p.displayType === 'TOOL' || p.displayType === 'BOTH'
+      (p) => !p.isBundle && (p.displayType === 'TOOL' || p.displayType === 'BOTH')
     );
-    return explicitTools.length > 0 ? explicitTools : landingItems;
+    if (explicitTools.length > 0) return explicitTools;
+    const nonBundles = landingItems.filter((p) => !p.isBundle);
+    return nonBundles.length > 0 ? nonBundles : landingItems;
   }, [landingItems]);
+
+  const marqueeLoopTools = useMemo(() => {
+    if (!landingTools.length) return [];
+    const base = [...landingTools];
+    while (base.length < 10) {
+      base.push(...landingTools);
+    }
+    return [...base, ...base];
+  }, [landingTools]);
 
   const previewTool = useMemo(() => {
     if (!landingTools.length) return null;
@@ -561,7 +595,7 @@ export default function Storefront() {
 
           <div className="tb-autoscroll-wrap">
             <div className="tb-autoscroll-track">
-              {[...landingTools, ...landingTools].map((tool, idx) => (
+              {marqueeLoopTools.map((tool, idx) => (
                 <div key={`row1-${tool._id}-${idx}`} className="tb-scroll-tool-card">
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
@@ -602,7 +636,7 @@ export default function Storefront() {
 
           <div className="tb-autoscroll-wrap" style={{ marginTop: '6px' }}>
             <div className="tb-autoscroll-track reverse">
-              {[...landingTools.slice().reverse(), ...landingTools.slice().reverse()].map((tool, idx) => (
+              {marqueeLoopTools.slice().reverse().map((tool, idx) => (
                 <div key={`row2-${tool._id}-${idx}`} className="tb-scroll-tool-card">
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
@@ -879,8 +913,8 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="tb-grid-4">
-            {filteredTools.map((tool) => (
+          <div className="tb-grid-5">
+            {filteredTools.slice(0, 20).map((tool) => (
               <div key={tool._id} className="tb-card tb-reveal" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
@@ -928,6 +962,12 @@ export default function Storefront() {
                 No CRM tools selected for the landing page yet. Enable <strong>Show on Landing Page</strong> in Admin CRM → Products &amp; Bundles.
               </div>
             )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '28px' }}>
+            <Link to="/tools" className="tb-btn tb-btn-dark tb-btn-lg">
+              <Layers size={16} /> View All 55+ Tools &amp; Bundles <ArrowRight size={16} />
+            </Link>
           </div>
         </div>
       </section>
@@ -990,7 +1030,7 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="tb-grid-3" style={{ marginBottom: '26px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '18px', marginBottom: '26px' }}>
             {landingPackages.map((p) => {
               const originalInr = p.price;
               const finalInr = getDiscountedPrice(originalInr);

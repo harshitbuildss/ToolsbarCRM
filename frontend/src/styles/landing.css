@@ -423,6 +423,12 @@
   gap: 16px;
 }
 
+.tb-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
 /* ---------- Bento Visual Widgets ---------- */
 .tb-bento-visual {
   height: 148px;
@@ -648,10 +654,9 @@
 
 /* ---------- Scroll Reveal ---------- */
 .tb-reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
 .tb-reveal.tb-visible {
@@ -665,9 +670,14 @@
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .tb-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1040px) {
   .tb-hero-grid { grid-template-columns: 1fr; }
-  .tb-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tb-grid-4,
+  .tb-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tb-grid-3 { grid-template-columns: 1fr; }
   .tb-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tb-nav-links { display: none; }
@@ -675,6 +685,7 @@
 
 @media (max-width: 640px) {
   .tb-grid-4,
+  .tb-grid-5,
   .tb-grid-2,
   .tb-kpi-strip,
   .tb-footer-grid {
@@ -923,13 +934,14 @@
 
 .tb-autoscroll-track {
   display: flex;
-  gap: 16px;
+  gap: 0;
   width: max-content;
-  animation: tbAutoScrollLeft 42s linear infinite;
+  will-change: transform;
+  animation: tbAutoScrollLeft 48s linear infinite;
 }
 
 .tb-autoscroll-track.reverse {
-  animation: tbAutoScrollRight 46s linear infinite;
+  animation: tbAutoScrollRight 52s linear infinite;
 }
 
 .tb-autoscroll-wrap:hover .tb-autoscroll-track {
@@ -937,17 +949,18 @@
 }
 
 @keyframes tbAutoScrollLeft {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 @keyframes tbAutoScrollRight {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0); }
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .tb-scroll-tool-card {
-  width: 280px;
+  width: 268px;
+  margin-right: 16px;
   flex-shrink: 0;
   border-radius: 18px;
   padding: 18px;
